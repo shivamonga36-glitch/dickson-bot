@@ -10,6 +10,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/purge` for recent messages
 - Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
 - Join-burst raid alerts with `/antiraid` (alerts moderators; does not automatically punish new members)
+- Destructive audit-log burst alerts with `/antinuke` (detection and notification only)
 
 ### Community and economy
 - XP earned from server messages with a per-member cooldown
@@ -53,7 +54,7 @@ Never commit `.env` or share your bot token. Store secrets only in your hosting 
 ## Discord permissions and intents
 Invite the bot with only the permissions needed for enabled features: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Roles, Manage Channels, Manage Server, Mute Members, Deafen Members, Move Members, Connect, and Speak. Give it only the permissions it needs.
 
-Enable the **Server Members Intent** in the Discord Developer Portal for autoroles, verification and welcome events. Voice State events are enabled by the bot in code. Message Content intent is not currently required; XP and burst anti-spam count message events without reading message text.
+Enable the **Server Members Intent** in the Discord Developer Portal for autoroles, verification and welcome events. Voice State events are enabled by the bot in code. Grant **View Audit Log** if you enable `/antinuke`. Message Content intent is not currently required; XP and burst anti-spam count message events without reading message text.
 
 ## Hosting notes
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
