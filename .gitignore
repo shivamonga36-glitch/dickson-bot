@@ -6,3 +6,7 @@ data/
 *.sqlite-wal
 .DS_Store
 npm-debug.log*
+
+/audio/*
+!/audio/.gitkeep
+!/audio/README.md
