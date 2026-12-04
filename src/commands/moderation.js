@@ -96,6 +96,36 @@ const commands = [
       await i.reply({ content: `Deleted ${deleted.size} recent message(s). Older messages may be skipped by Discord.`, ephemeral: true });
     }
   }
+  ,
+  {
+    data: new SlashCommandBuilder()
+      .setName("clearwarnings").setDescription("Clear all recorded warnings for a member.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member").setRequired(true)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const count = db.clearWarnings(i.guildId, user.id);
+      await logModeration(i, "Clear warnings (" + count + ")", user.tag, "Warnings cleared by moderator");
+      await i.reply({ content: "Cleared " + count + " warning(s) for **" + user.tag + "**.", ephemeral: true });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("unban").setDescription("Remove a user's ban from this server.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
+      .addUserOption(o => o.setName("user").setDescription("User to unban").setRequired(true))
+      .addStringOption(o => o.setName("reason").setDescription("Reason").setMaxLength(500)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const reason = i.options.getString("reason") || "Unban by " + i.user.tag;
+      const ban = await i.guild.bans.fetch(user.id).catch(() => null);
+      if (!ban) return i.reply({ content: "That user is not banned from this server.", ephemeral: true });
+      await i.guild.members.unban(user.id, reason);
+      await logModeration(i, "Unban", user.tag, reason);
+      await i.reply({ content: "Unbanned **" + user.tag + "**." });
+    }
+  }
+
 ];
 
 module.exports = commands;
