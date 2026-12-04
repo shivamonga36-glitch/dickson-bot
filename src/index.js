@@ -7,18 +7,49 @@ const welcome = require("./commands/welcome");
 const serverManagement = require("./commands/server-management");
 const settingsCommands = require("./commands/settings");
 const ticketCommands = require("./commands/tickets");
+const reminderCommands = require("./commands/reminders");
+const ticketCommands = require("./commands/tickets");
 const db = require("./lib/database");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
-for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands]) client.commands.set(command.data.name, command);
+for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands, ...reminderCommands]) client.commands.set(command.data.name, command);
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
+let reminderTimer = null;
+let reminderCheckRunning = false;
 
 client.once(Events.ClientReady, readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
+  reminderTimer = setInterval(async () => {
+    if (reminderCheckRunning) return;
+    reminderCheckRunning = true;
+    try {
+      const due = db.getDueReminders(Date.now());
+      for (const reminder of due) {
+        try {
+          const channel = await client.channels.fetch(reminder.channel_id).catch(() => null);
+          if (channel && channel.isTextBased()) {
+            await channel.send({
+              content: "⏰ <@" + reminder.user_id + "> Reminder: " + reminder.message,
+              allowedMentions: { users: [reminder.user_id] }
+            });
+          }
+        } catch (error) {
+          console.error("Reminder delivery failed:", error);
+        } finally {
+          db.deleteReminder(reminder.id);
+        }
+      }
+    } catch (error) {
+      console.error("Reminder scheduler failed:", error);
+    } finally {
+      reminderCheckRunning = false;
+    }
+  }, 15000);
+  reminderTimer.unref?.();
 });
 
 client.on(Events.GuildMemberAdd, async member => {
@@ -161,6 +192,7 @@ client.on(Events.InteractionCreate, async interaction => {
 });
 
 function shutdown() {
+  if (reminderTimer) clearInterval(reminderTimer);
   try { db.close(); } finally { client.destroy(); process.exit(0); }
 }
 process.on("SIGINT", shutdown);
