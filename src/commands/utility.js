@@ -100,4 +100,67 @@ module.exports = [
       await interaction.reply({ content: "You chose **" + player + "**. I chose **" + bot + "**. " + outcome });
     }
   }
+  ,
+  {
+    data: new SlashCommandBuilder().setName("avatar").setDescription("Show a member's profile picture.")
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(false)),
+    async execute(i) {
+      const user=i.options.getUser("user")||i.user;
+      const url=user.displayAvatarURL({size:1024,extension:"png"});
+      await i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle(user.username+"’s avatar").setImage(url)]});
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("roleinfo").setDescription("Show details about a server role.")
+      .addRoleOption(o=>o.setName("role").setDescription("Role to inspect").setRequired(true)),
+    async execute(i) {
+      const role=i.options.getRole("role",true);
+      const embed=new EmbedBuilder().setColor(role.color||0x5865F2).setTitle(role.name)
+        .addFields(
+          {name:"Role ID",value:role.id,inline:true},
+          {name:"Position",value:String(role.position),inline:true},
+          {name:"Members",value:String(role.members.size),inline:true},
+          {name:"Mentionable",value:role.mentionable?"Yes":"No",inline:true},
+          {name:"Managed",value:role.managed?"Yes":"No",inline:true},
+          {name:"Created",value:"<t:"+Math.floor(role.createdTimestamp/1000)+":D>",inline:true}
+        );
+      await i.reply({embeds:[embed]});
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("channelinfo").setDescription("Show details about a server channel.")
+      .addChannelOption(o=>o.setName("channel").setDescription("Channel to inspect").setRequired(false)),
+    async execute(i) {
+      const channel=i.options.getChannel("channel")||i.channel;
+      const embed=new EmbedBuilder().setColor(0x5865F2).setTitle("#"+channel.name)
+        .addFields(
+          {name:"Channel ID",value:channel.id,inline:true},
+          {name:"Type",value:String(channel.type),inline:true},
+          {name:"Created",value:"<t:"+Math.floor(channel.createdTimestamp/1000)+":D>",inline:true}
+        );
+      if(channel.topic)embed.addFields({name:"Topic",value:channel.topic.slice(0,1000)});
+      if(typeof channel.rateLimitPerUser==="number")embed.addFields({name:"Slowmode",value:channel.rateLimitPerUser+" seconds",inline:true});
+      await i.reply({embeds:[embed]});
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("help").setDescription("Show Dickson Bot commands and feature groups.")
+      .addStringOption(o=>o.setName("category").setDescription("Optional command group")
+        .addChoices({name:"Moderation",value:"moderation"},{name:"Server tools",value:"server"},{name:"Community & economy",value:"community"},{name:"Utilities",value:"utility"},{name:"Voice",value:"voice"})),
+    async execute(i) {
+      const groups={
+        moderation:["warn","warnings","clearwarnings","timeout","kick","ban","unban","purge","setmodlog","antispam","antiraid","automod"],
+        server:["setwelcome","setgoodbye","setautorole","setverification","verificationpanel","announce","slowmode","lock","unlock","ticketpanel","remindme","giveaway","custom-add","custom-remove","custom-list","custom"],
+        community:["level","leaderboard","daily","balance","work","pay","shop","buy","inventory"],
+        utility:["ping","serverinfo","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","help","ask"],
+        voice:["setvoicehub","voice-mute","voice-deafen","voice-move","voice-disconnect"]
+      };
+      const selected=i.options.getString("category");
+      const keys=selected?[selected]:Object.keys(groups);
+      const fields=keys.map(key=>({name:key[0].toUpperCase()+key.slice(1),value:groups[key].map(name=>{const command=i.client.commands.get(name);return command?"/"+name+" — "+command.data.description:"/"+name;}).join("\n").slice(0,1024)}));
+      const embed=new EmbedBuilder().setColor(0x5865F2).setTitle("Dickson Bot Help").setDescription("Choose a command from the list below. Some features require server permissions and setup.").addFields(fields).setFooter({text:i.client.commands.size+" commands loaded"});
+      await i.reply({embeds:[embed],ephemeral:true});
+    }
+  }
+
 ];
