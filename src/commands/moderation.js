@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const db = require("../lib/database");
+const { logModeration } = require("../lib/logging");
 
 const commands = [
   {
@@ -13,6 +14,7 @@ const commands = [
       const reason = i.options.getString("reason", true);
       if (user.bot) return i.reply({ content: "Bots cannot be warned.", ephemeral: true });
       const id = db.addWarning(i.guildId, user.id, i.user.id, reason);
+      await logModeration(i, "Warning", user.tag, reason);
       await i.reply({ content: `⚠️ Warned **${user.tag}**. Warning #${id} recorded. Reason: ${reason}`, ephemeral: true });
     }
   },
@@ -45,6 +47,7 @@ const commands = [
       const minutes = i.options.getInteger("minutes", true);
       const reason = i.options.getString("reason") || `Timeout by ${i.user.tag}`;
       await member.timeout(minutes * 60 * 1000, reason);
+      await logModeration(i, "Timeout (" + minutes + " minutes)", user.tag, reason);
       await i.reply({ content: `Timed out **${user.tag}** for ${minutes} minute(s). Reason: ${reason}` });
     }
   },
@@ -61,6 +64,7 @@ const commands = [
       if (!member.kickable) return i.reply({ content: "I cannot kick that member. Check my role position and permissions.", ephemeral: true });
       const reason = i.options.getString("reason") || `Kick by ${i.user.tag}`;
       await member.kick(reason);
+      await logModeration(i, "Kick", user.tag, reason);
       await i.reply({ content: `Kicked **${user.tag}**. Reason: ${reason}` });
     }
   },
@@ -76,6 +80,7 @@ const commands = [
       if (member && !member.bannable) return i.reply({ content: "I cannot ban that member. Check my role position and permissions.", ephemeral: true });
       const reason = i.options.getString("reason") || `Ban by ${i.user.tag}`;
       await i.guild.members.ban(user.id, { reason });
+      await logModeration(i, "Ban", user.tag, reason);
       await i.reply({ content: `Banned **${user.tag}**. Reason: ${reason}` });
     }
   },
@@ -87,6 +92,7 @@ const commands = [
     async execute(i) {
       const amount = i.options.getInteger("amount", true);
       const deleted = await i.channel.bulkDelete(amount, true);
+      await logModeration(i, "Purge (" + deleted.size + " messages)", "#" + i.channel.name, "Bulk message cleanup");
       await i.reply({ content: `Deleted ${deleted.size} recent message(s). Older messages may be skipped by Discord.`, ephemeral: true });
     }
   }
