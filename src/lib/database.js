@@ -24,6 +24,7 @@ db.exec(`
     prefix TEXT NOT NULL DEFAULT '!',
     log_channel_id TEXT,
     welcome_channel_id TEXT,
+    goodbye_channel_id TEXT,
     autorole_id TEXT,
     mod_log_channel_id TEXT,
     anti_spam_enabled INTEGER NOT NULL DEFAULT 0
@@ -64,7 +65,8 @@ const settingColumns = new Set(db.prepare("PRAGMA table_info(guild_settings)").a
 for (const [name, definition] of [
   ["mod_log_channel_id", "TEXT"],
   ["anti_spam_enabled", "INTEGER NOT NULL DEFAULT 0"],
-  ["autorole_id", "TEXT"]
+  ["autorole_id", "TEXT"],
+  ["goodbye_channel_id", "TEXT"]
 ]) {
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
@@ -130,6 +132,9 @@ module.exports = {
   setWelcomeChannel(guildId, channelId) {
     db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id")
       .run(guildId, channelId);
+  },
+  setGoodbyeChannel(guildId, channelId) {
+    db.prepare("INSERT INTO guild_settings (guild_id,goodbye_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET goodbye_channel_id=excluded.goodbye_channel_id").run(guildId, channelId);
   },
   setAutorole(guildId, roleId) {
     db.prepare("INSERT INTO guild_settings (guild_id,autorole_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET autorole_id=excluded.autorole_id")
