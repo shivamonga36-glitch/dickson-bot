@@ -175,6 +175,10 @@ client.on(Events.MessageCreate, async message => {
 client.on(Events.InteractionCreate, async interaction => {
   if (interaction.isButton()) {
     try {
+      if (interaction.customId.startsWith("dickson:quiz:")) {
+        const [, , correct, chosen] = interaction.customId.split(":").map((value,index)=>index<2?value:Number(value));
+        return interaction.reply({content:correct===chosen?"✅ Correct answer! Well done.":"Not quite! Try another quiz question with /quiz.",ephemeral:true});
+      }
       if (interaction.customId === "dickson:verify") {
         const settings = db.getSettings(interaction.guildId);
         if (!settings?.verification_role_id) return interaction.reply({ content: "Verification is not configured yet. Please contact a server moderator.", ephemeral: true });
