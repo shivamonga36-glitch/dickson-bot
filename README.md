@@ -5,7 +5,8 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ## Implemented
 
 ### Moderation
-- `/warn` and `/warnings` with persistent SQLite records
+- `/warn`, `/warnings`, and `/clearwarnings` with persistent SQLite records
+- `/unban`, `/timeout`, `/kick`, and `/ban`
 - `/timeout`, `/kick`, and `/ban`
 - `/purge` for recent messages
 - Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
@@ -19,6 +20,9 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ### Server tools
 - `/setwelcome` for join messages
 - `/setgoodbye` for departure messages
+- Join-to-create voice rooms with `/setvoicehub`
+- Voice moderation: `/voice-mute`, `/voice-deafen`, `/voice-move`, and `/voice-disconnect`
+- Native Discord AutoMod setup with `/automod setup`, `/automod status`, and `/automod disable`
 - `/setautorole` for new-member roles
 - `/announce`, `/slowmode`, `/lock`, and `/unlock`
 - `/setmodlog` to choose the moderation log channel
@@ -53,4 +57,4 @@ Enable the **Server Members Intent** in the Discord Developer Portal for autorol
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
-Advanced automod and anti-raid safeguards, voice tools, music, a web dashboard, and optional AI features are not implemented yet. The giveaway and custom-reply modules are now included.
+Music playback, advanced anti-raid safeguards, a web dashboard, and optional AI features are not implemented yet. Native Discord AutoMod, voice tools, giveaways, custom replies, and economy features are included.
