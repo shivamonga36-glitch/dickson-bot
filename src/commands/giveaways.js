@@ -76,8 +76,14 @@ module.exports = {
       const previousWinners = new Set(db.getGiveawayWinners(id));
       const entries = db.getGiveawayEntries(id).filter(userId => !previousWinners.has(userId));
       if (!entries.length) return i.reply({ content: "There are no eligible entrants left to reroll; previous winners are excluded.", ephemeral: true });
-      const winner = entries[Math.floor(Math.random() * entries.length)];
-      db.addGiveawayWinner(id, winner);
+      const candidates = [...entries];
+      let winner = null;
+      while (candidates.length && !winner) {
+        const index = Math.floor(Math.random() * candidates.length);
+        const [candidate] = candidates.splice(index, 1);
+        if (db.addGiveawayWinner(id, candidate)) winner = candidate;
+      }
+      if (!winner) return i.reply({ content: "There are no eligible entrants left to reroll; previous winners are excluded.", ephemeral: true });
       await i.reply({ content: "🎉 New winner for **" + g.prize + "**: <@" + winner + ">!", allowedMentions: { users: [winner] } });
     }
   }],
