@@ -9,12 +9,12 @@ module.exports = [
   { data: new SlashCommandBuilder().setName("voice-mute").setDescription("Server-mute a member in voice chat.")
       .setDefaultMemberPermissions(PermissionFlagsBits.MuteMembers)
       .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true)),
-    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(!member.moderatable)return i.reply({content:"I cannot moderate that member. Check role hierarchy.",ephemeral:true}); await member.voice.setMute(true,"Voice mute by "+i.user.tag); await i.reply({content:"🔇 Server-muted **"+user.tag+"**."}); }
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(member.id===i.guild.ownerId || member.roles.highest.comparePositionTo(i.guild.members.me.roles.highest)>=0)return i.reply({content:"I cannot moderate that member because of role hierarchy.",ephemeral:true}); await member.voice.setMute(true,"Voice mute by "+i.user.tag); await i.reply({content:"🔇 Server-muted **"+user.tag+"**."}); }
   },
   { data: new SlashCommandBuilder().setName("voice-deafen").setDescription("Server-deafen a member in voice chat.")
       .setDefaultMemberPermissions(PermissionFlagsBits.DeafenMembers)
       .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true)),
-    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(!member.moderatable)return i.reply({content:"I cannot moderate that member. Check role hierarchy.",ephemeral:true}); await member.voice.setDeaf(true,"Voice deafen by "+i.user.tag); await i.reply({content:"🔕 Server-deafened **"+user.tag+"**."}); }
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(member.id===i.guild.ownerId || member.roles.highest.comparePositionTo(i.guild.members.me.roles.highest)>=0)return i.reply({content:"I cannot moderate that member because of role hierarchy.",ephemeral:true}); await member.voice.setDeaf(true,"Voice deafen by "+i.user.tag); await i.reply({content:"🔕 Server-deafened **"+user.tag+"**."}); }
   },
   { data: new SlashCommandBuilder().setName("voice-move").setDescription("Move a member to another voice channel.")
       .setDefaultMemberPermissions(PermissionFlagsBits.MoveMembers)
