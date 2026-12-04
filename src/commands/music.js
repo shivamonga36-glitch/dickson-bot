@@ -8,6 +8,7 @@ const {
 
 const audioDirectory = path.resolve(process.cwd(), "audio");
 const queues = new Map();
+const pendingQueues = new Map();
 
 function listTracks() {
   if (!fs.existsSync(audioDirectory)) return [];
@@ -62,43 +63,64 @@ async function getOrCreateQueue(interaction) {
   const member = await guild.members.fetch(interaction.user.id);
   const voiceChannel = member.voice.channel;
   if (!voiceChannel) throw new Error("Join a voice channel before using music commands.");
-  let queue = queues.get(guild.id);
-  if (queue) {
-    if (queue.connection.joinConfig.channelId !== voiceChannel.id) throw new Error("Join the same voice channel as the bot to control its music.");
+  const existing = queues.get(guild.id);
+  if (existing) {
+    if (existing.connection.joinConfig.channelId !== voiceChannel.id) throw new Error("Join the same voice channel as the bot to control its music.");
+    existing.textChannel = interaction.channel;
+    return existing;
+  }
+  let pending = pendingQueues.get(guild.id);
+  if (!pending) {
+    pending = (async () => {
+      const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
+      const connection = joinVoiceChannel({
+        channelId: voiceChannel.id,
+        guildId: guild.id,
+        adapterCreator: guild.voiceAdapterCreator,
+        selfDeaf: true
+      });
+      try {
+        await entersState(connection, VoiceConnectionStatus.Ready, 20000);
+      } catch (error) {
+        connection.destroy();
+        throw new Error("I could not connect to that voice channel. Check my Connect and Speak permissions.");
+      }
+      connection.subscribe(player);
+      const queue = { player, connection, songs: [], current: null, textChannel: interaction.channel, loading: false };
+      queues.set(guild.id, queue);
+      player.on(AudioPlayerStatus.Idle, () => {
+        if (queues.get(guild.id) !== queue) return;
+        queue.current = null;
+        if (queue.songs.length) void playNext(guild.id);
+        else {
+          queue.connection.destroy();
+          queues.delete(guild.id);
+        }
+      });
+      player.on("error", error => {
+        if (queues.get(guild.id) !== queue) return;
+        console.error("Music player error:", error);
+        void queue.textChannel.send("A music track could not be decoded. Skipping it.").catch(() => {});
+        queue.player.stop(true);
+      });
+      connection.on("error", error => console.error("Music voice connection error:", error));
+      return queue;
+    })();
+    pendingQueues.set(guild.id, pending);
+  }
+  try {
+    const queue = await pending;
+    if (queue.connection.joinConfig.channelId !== voiceChannel.id) throw new Error("The bot is connecting to another voice channel. Join that channel and try again.");
     queue.textChannel = interaction.channel;
     return queue;
+  } finally {
+    if (pendingQueues.get(guild.id) === pending) pendingQueues.delete(guild.id);
   }
-  const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
-  const connection = joinVoiceChannel({
-    channelId: voiceChannel.id,
-    guildId: guild.id,
-    adapterCreator: guild.voiceAdapterCreator,
-    selfDeaf: true
-  });
-  try {
-    await entersState(connection, VoiceConnectionStatus.Ready, 20000);
-  } catch (error) {
-    connection.destroy();
-    throw new Error("I could not connect to that voice channel. Check my Connect and Speak permissions.");
-  }
-  connection.subscribe(player);
-  queue = { player, connection, songs: [], current: null, textChannel: interaction.channel, loading: false };
-  queues.set(guild.id, queue);
-  player.on(AudioPlayerStatus.Idle, () => {
-    queue.current = null;
-    if (queue.songs.length) void playNext(guild.id);
-    else {
-      queue.connection.destroy();
-      queues.delete(guild.id);
-    }
-  });
-  player.on("error", error => {
-    console.error("Music player error:", error);
-    void queue.textChannel.send("A music track could not be decoded. Skipping it.").catch(() => {});
-    queue.player.stop(true);
-  });
-  connection.on("error", error => console.error("Music voice connection error:", error));
-  return queue;
+}
+
+async function requireQueueVoiceChannel(interaction, queue) {
+  const member = await interaction.guild.members.fetch(interaction.user.id);
+  return queue.connection.joinConfig.channelId === member.voice.channelId;
 }
 
 function stopAll() {
@@ -108,6 +130,7 @@ function stopAll() {
     queue.connection.destroy();
   }
   queues.clear();
+  pendingQueues.clear();
 }
 
 const commands = [
@@ -140,7 +163,7 @@ const commands = [
     async execute(i) {
       const queue = queues.get(i.guildId);
       if (!queue || !queue.current) return i.reply({ content: "Nothing is playing right now.", ephemeral: true });
-      if (queue.connection.joinConfig.channelId !== i.member.voice.channelId) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
+      if (!await requireQueueVoiceChannel(i, queue)) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
       await i.reply({ content: "⏭️ Skipped **" + queue.current.name + "**." });
       queue.player.stop(true);
     }
@@ -150,7 +173,7 @@ const commands = [
     async execute(i) {
       const queue = queues.get(i.guildId);
       if (!queue || !queue.current) return i.reply({ content: "Nothing is playing right now.", ephemeral: true });
-      if (queue.connection.joinConfig.channelId !== i.member.voice.channelId) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
+      if (!await requireQueueVoiceChannel(i, queue)) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
       if (!queue.player.pause()) return i.reply({ content: "Playback is already paused.", ephemeral: true });
       await i.reply({ content: "⏸️ Music paused." });
     }
@@ -160,7 +183,7 @@ const commands = [
     async execute(i) {
       const queue = queues.get(i.guildId);
       if (!queue || !queue.current) return i.reply({ content: "Nothing is playing right now.", ephemeral: true });
-      if (queue.connection.joinConfig.channelId !== i.member.voice.channelId) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
+      if (!await requireQueueVoiceChannel(i, queue)) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
       if (!queue.player.unpause()) return i.reply({ content: "Playback is not paused.", ephemeral: true });
       await i.reply({ content: "▶️ Music resumed." });
     }
@@ -181,7 +204,7 @@ const commands = [
     async execute(i) {
       const queue = queues.get(i.guildId);
       if (!queue) return i.reply({ content: "The music player is not active.", ephemeral: true });
-      if (queue.connection.joinConfig.channelId !== i.member.voice.channelId) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
+      if (!await requireQueueVoiceChannel(i, queue)) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
       queue.songs.length = 0;
       queue.player.stop(true);
       queue.connection.destroy();
