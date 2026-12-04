@@ -22,4 +22,11 @@ module.exports = [
    const user=i.options.getUser("user")||i.user; const s=db.getMemberStats(i.guildId,user.id);
    await i.reply({content:"🪙 **"+user.username+"** has **"+s.coins.toLocaleString()+" coins**."});
  }}
+ ,
+ { data:new SlashCommandBuilder().setName("coinleaderboard").setDescription("Show this server's top 10 coin balances"), async execute(i) {
+   const rows=db.getCoinLeaderboard(i.guildId);
+   const lines=rows.map((r,n)=>"**"+(n+1)+".** <@"+r.user_id+"> — "+r.coins.toLocaleString()+" coins");
+   await i.reply({embeds:[new EmbedBuilder().setColor(0xF1C40F).setTitle("🪙 Server Coin Leaderboard").setDescription(lines.join("\\n")||"No coins earned yet. Use /daily and /work to get started.")]});
+ }}
+
 ];
