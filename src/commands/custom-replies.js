@@ -18,7 +18,13 @@ module.exports = [
     async execute(i) { const ok = db.removeCustomReply(i.guildId, i.options.getString("trigger", true)); await i.reply({ content: ok ? "Custom reply removed." : "No matching custom reply.", ephemeral: true }); }
   },
   { data: new SlashCommandBuilder().setName("custom-list").setDescription("List this server custom replies.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-    async execute(i) { const list = db.listCustomReplies(i.guildId); await i.reply({ content: list.length ? "**Custom replies**\n" + list.map(t => "- " + t).join("\n") : "No custom replies created.", ephemeral: true }); }
+    async execute(i) {
+      const list = db.listCustomReplies(i.guildId);
+      const visible = list.slice(0, 60);
+      const body = visible.map(trigger => "- " + trigger).join("\n");
+      const suffix = list.length > visible.length ? "\n…and " + (list.length - visible.length) + " more." : "";
+      await i.reply({ content: list.length ? "**Custom replies**\n" + body + suffix : "No custom replies created.", ephemeral: true });
+    }
   },
   { data: new SlashCommandBuilder().setName("custom").setDescription("Run a server custom reply.")
       .addStringOption(o => o.setName("trigger").setDescription("Custom reply name").setMinLength(2).setMaxLength(32).setRequired(true)),
