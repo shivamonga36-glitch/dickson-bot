@@ -1,0 +1,95 @@
+const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
+const db = require("../lib/database");
+
+const commands = [
+  {
+    data: new SlashCommandBuilder()
+      .setName("warn").setDescription("Record a warning for a member.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member to warn").setRequired(true))
+      .addStringOption(o => o.setName("reason").setDescription("Reason").setMaxLength(500).setRequired(true)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const reason = i.options.getString("reason", true);
+      if (user.bot) return i.reply({ content: "Bots cannot be warned.", ephemeral: true });
+      const id = db.addWarning(i.guildId, user.id, i.user.id, reason);
+      await i.reply({ content: `⚠️ Warned **${user.tag}**. Warning #${id} recorded. Reason: ${reason}`, ephemeral: true });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("warnings").setDescription("View a member's recent warnings.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member to check").setRequired(true)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const rows = db.getWarnings(i.guildId, user.id);
+      const body = rows.length
+        ? rows.map(w => `**#${w.id}** — ${w.reason} · by <@${w.moderator_id}> · <t:${Math.floor(new Date(w.created_at + " UTC").getTime() / 1000)}:R>`).join("\n")
+        : "No warnings found.";
+      await i.reply({ content: `Warnings for **${user.tag}**:\n${body}`, ephemeral: true });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("timeout").setDescription("Temporarily timeout a member.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member").setRequired(true))
+      .addIntegerOption(o => o.setName("minutes").setDescription("Duration in minutes (1–40320)").setMinValue(1).setMaxValue(40320).setRequired(true))
+      .addStringOption(o => o.setName("reason").setDescription("Reason").setMaxLength(500)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (!member) return i.reply({ content: "That member is not in this server.", ephemeral: true });
+      if (!member.moderatable) return i.reply({ content: "I cannot timeout that member. Check my role position and permissions.", ephemeral: true });
+      const minutes = i.options.getInteger("minutes", true);
+      const reason = i.options.getString("reason") || `Timeout by ${i.user.tag}`;
+      await member.timeout(minutes * 60 * 1000, reason);
+      await i.reply({ content: `Timed out **${user.tag}** for ${minutes} minute(s). Reason: ${reason}` });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("kick").setDescription("Kick a member from this server.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.KickMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member").setRequired(true))
+      .addStringOption(o => o.setName("reason").setDescription("Reason").setMaxLength(500)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (!member) return i.reply({ content: "That member is not in this server.", ephemeral: true });
+      if (!member.kickable) return i.reply({ content: "I cannot kick that member. Check my role position and permissions.", ephemeral: true });
+      const reason = i.options.getString("reason") || `Kick by ${i.user.tag}`;
+      await member.kick(reason);
+      await i.reply({ content: `Kicked **${user.tag}**. Reason: ${reason}` });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("ban").setDescription("Ban a member from this server.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
+      .addUserOption(o => o.setName("user").setDescription("Member").setRequired(true))
+      .addStringOption(o => o.setName("reason").setDescription("Reason").setMaxLength(500)),
+    async execute(i) {
+      const user = i.options.getUser("user", true);
+      const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (member && !member.bannable) return i.reply({ content: "I cannot ban that member. Check my role position and permissions.", ephemeral: true });
+      const reason = i.options.getString("reason") || `Ban by ${i.user.tag}`;
+      await i.guild.members.ban(user.id, { reason });
+      await i.reply({ content: `Banned **${user.tag}**. Reason: ${reason}` });
+    }
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName("purge").setDescription("Delete recent messages in this channel.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+      .addIntegerOption(o => o.setName("amount").setDescription("Number of messages (1–100)").setMinValue(1).setMaxValue(100).setRequired(true)),
+    async execute(i) {
+      const amount = i.options.getInteger("amount", true);
+      const deleted = await i.channel.bulkDelete(amount, true);
+      await i.reply({ content: `Deleted ${deleted.size} recent message(s). Older messages may be skipped by Discord.`, ephemeral: true });
+    }
+  }
+];
+
+module.exports = commands;
