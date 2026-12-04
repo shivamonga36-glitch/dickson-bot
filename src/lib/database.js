@@ -25,6 +25,7 @@ db.exec(`
     log_channel_id TEXT,
     welcome_channel_id TEXT,
     goodbye_channel_id TEXT,
+    voice_hub_channel_id TEXT,
     autorole_id TEXT,
     mod_log_channel_id TEXT,
     anti_spam_enabled INTEGER NOT NULL DEFAULT 0
@@ -55,6 +56,7 @@ db.exec(`
     PRIMARY KEY (giveaway_id, user_id),
     FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
   );
+  CREATE TABLE IF NOT EXISTS temporary_voice_rooms (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS inventory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, item_key TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (guild_id,user_id,item_key));
   CREATE TABLE IF NOT EXISTS custom_replies (
     guild_id TEXT NOT NULL, trigger TEXT NOT NULL, response TEXT NOT NULL,
@@ -68,7 +70,8 @@ for (const [name, definition] of [
   ["mod_log_channel_id", "TEXT"],
   ["anti_spam_enabled", "INTEGER NOT NULL DEFAULT 0"],
   ["autorole_id", "TEXT"],
-  ["goodbye_channel_id", "TEXT"]
+  ["goodbye_channel_id", "TEXT"],
+  ["voice_hub_channel_id", "TEXT"]
 ]) {
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
@@ -137,6 +140,13 @@ module.exports = {
     db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id")
       .run(guildId, channelId);
   },
+  setVoiceHub(guildId, channelId) {
+    db.prepare("INSERT INTO guild_settings (guild_id,voice_hub_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET voice_hub_channel_id=excluded.voice_hub_channel_id").run(guildId, channelId);
+  },
+  addTemporaryVoiceRoom(guildId, channelId, ownerId) { db.prepare("INSERT INTO temporary_voice_rooms (channel_id,guild_id,owner_id) VALUES (?,?,?)").run(channelId, guildId, ownerId); },
+  getTemporaryVoiceRoom(channelId) { return db.prepare("SELECT * FROM temporary_voice_rooms WHERE channel_id=?").get(channelId) || null; },
+  removeTemporaryVoiceRoom(channelId) { db.prepare("DELETE FROM temporary_voice_rooms WHERE channel_id=?").run(channelId); },
+  listTemporaryVoiceRooms(guildId) { return db.prepare("SELECT channel_id FROM temporary_voice_rooms WHERE guild_id=?").all(guildId).map(row => row.channel_id); },
   setGoodbyeChannel(guildId, channelId) {
     db.prepare("INSERT INTO guild_settings (guild_id,goodbye_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET goodbye_channel_id=excluded.goodbye_channel_id").run(guildId, channelId);
   },
