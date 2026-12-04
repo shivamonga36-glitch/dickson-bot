@@ -28,7 +28,7 @@ async function finishGiveaway(client, g) {
       ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**."
       : "The giveaway for **" + g.prize + "** ended with no entries.";
     await channel.send({ content: announcement, allowedMentions: { users: winners } });
-    if (!db.finishGiveaway(g.id)) throw new Error("Could not mark giveaway as ended after announcing winners.");
+    if (!db.finishGiveaway(g.id, winners)) throw new Error("Could not mark giveaway as ended after announcing winners.");
     return true;
   } catch (error) {
     db.restoreGiveaway(g.id);
@@ -63,9 +63,11 @@ module.exports = {
         await finishGiveaway(i.client, g); return;
       }
       if (g.status !== "ended") return i.reply({ content: "You can reroll only a completed giveaway.", ephemeral: true });
-      const entries = db.getGiveawayEntries(id);
-      if (!entries.length) return i.reply({ content: "There are no entries to reroll.", ephemeral: true });
+      const previousWinners = new Set(db.getGiveawayWinners(id));
+      const entries = db.getGiveawayEntries(id).filter(userId => !previousWinners.has(userId));
+      if (!entries.length) return i.reply({ content: "There are no eligible entrants left to reroll; previous winners are excluded.", ephemeral: true });
       const winner = entries[Math.floor(Math.random() * entries.length)];
+      db.addGiveawayWinner(id, winner);
       await i.reply({ content: "🎉 New winner for **" + g.prize + "**: <@" + winner + ">!", allowedMentions: { users: [winner] } });
     }
   }],
