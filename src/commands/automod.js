@@ -26,8 +26,8 @@ module.exports = [{
     const mentionExisting=rules.find(rule=>rule.name===mentionName);
     const inviteConfig={name:inviteName,eventType:1,triggerType:AutoModerationRuleTriggerType.Keyword,triggerMetadata:{keywordFilter:["discord.gg/*","discord.com/invite/*"]},actions:[{type:AutoModerationActionType.BlockMessage,metadata:{customMessage:"Invite links are blocked by this server."}}],enabled:true,reason:"Dickson Bot AutoMod setup"};
     const mentionConfig={name:mentionName,eventType:1,triggerType:AutoModerationRuleTriggerType.MentionSpam,triggerMetadata:{mentionTotalLimit:5,mentionRaidProtectionEnabled:true},actions:[{type:AutoModerationActionType.BlockMessage,metadata:{customMessage:"Please avoid mass-mentioning members."}}],enabled:true,reason:"Dickson Bot AutoMod setup"};
-    if(inviteExisting) await inviteExisting.edit(inviteConfig); else await i.guild.autoModerationRules.create(inviteConfig);
-    if(mentionExisting) await mentionExisting.edit(mentionConfig); else await i.guild.autoModerationRules.create(mentionConfig);
+    if(inviteExisting) await inviteExisting.edit({name:inviteName,triggerMetadata:inviteConfig.triggerMetadata,actions:inviteConfig.actions,enabled:true,reason:"Dickson Bot AutoMod setup"}); else await i.guild.autoModerationRules.create(inviteConfig);
+    if(mentionExisting) await mentionExisting.edit({name:mentionName,triggerMetadata:mentionConfig.triggerMetadata,actions:mentionConfig.actions,enabled:true,reason:"Dickson Bot AutoMod setup"}); else await i.guild.autoModerationRules.create(mentionConfig);
     await i.reply({content:"🛡️ Discord AutoMod is configured to block invite links and messages that mass-mention members.",ephemeral:true});
   }
 }];
