@@ -56,8 +56,13 @@ module.exports = {
         const prize = i.options.getString("prize", true), minutes = i.options.getInteger("minutes", true), winners = i.options.getInteger("winners") || 1;
         const endsAt = Date.now() + minutes * 60000, id = db.createGiveaway(i.guildId, i.channelId, prize, i.user.id, winners, endsAt), g = db.getGiveaway(id);
         const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dickson:giveaway:" + id).setLabel("Enter giveaway").setStyle(ButtonStyle.Success).setEmoji("🎉"));
-        const message = await i.channel.send({ embeds: [giveawayEmbed(g, 0)], components: [row] });
-        db.setGiveawayMessage(id, message.id);
+        try {
+          const message = await i.channel.send({ embeds: [giveawayEmbed(g, 0)], components: [row] });
+          db.setGiveawayMessage(id, message.id);
+        } catch (error) {
+          db.deleteGiveaway(id);
+          throw error;
+        }
         return i.reply({ content: "Giveaway #" + id + " started in this channel.", ephemeral: true });
       }
       const id = i.options.getInteger("id", true), g = db.getGiveaway(id);
