@@ -60,6 +60,11 @@ db.exec(`
     PRIMARY KEY (giveaway_id, user_id),
     FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
   );
+  CREATE TABLE IF NOT EXISTS giveaway_winners (
+    giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, selected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (giveaway_id, user_id),
+    FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
+  );
   CREATE TABLE IF NOT EXISTS temporary_voice_rooms (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS inventory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, item_key TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (guild_id,user_id,item_key));
   CREATE TABLE IF NOT EXISTS custom_replies (
@@ -148,9 +153,20 @@ module.exports = {
   },
   leaveGiveaway(id, userId) { return db.prepare("DELETE FROM giveaway_entries WHERE giveaway_id=? AND user_id=?").run(id, userId).changes > 0; },
   getGiveawayEntries(id) { return db.prepare("SELECT user_id FROM giveaway_entries WHERE giveaway_id=?").all(id).map(row => row.user_id); },
+  getGiveawayWinners(id) { return db.prepare("SELECT user_id FROM giveaway_winners WHERE giveaway_id=? ORDER BY selected_at").all(id).map(row => row.user_id); },
+  addGiveawayWinner(id, userId) { return db.prepare("INSERT OR IGNORE INTO giveaway_winners (giveaway_id,user_id) VALUES (?,?)").run(id, userId).changes > 0; },
   claimGiveawayFinish(id) { return db.prepare("UPDATE giveaways SET status='finishing' WHERE id=? AND status='active'").run(id).changes > 0; },
   restoreGiveaway(id) { db.prepare("UPDATE giveaways SET status='active' WHERE id=? AND status='finishing'").run(id); },
-  finishGiveaway(id) { return db.prepare("UPDATE giveaways SET status='ended' WHERE id=? AND status='finishing'").run(id).changes > 0; },
+  finishGiveaway(id, winners = []) {
+    const finish = db.transaction(() => {
+      const updated = db.prepare("UPDATE giveaways SET status='ended' WHERE id=? AND status='finishing'").run(id);
+      if (!updated.changes) return false;
+      const insertWinner = db.prepare("INSERT OR IGNORE INTO giveaway_winners (giveaway_id,user_id) VALUES (?,?)");
+      for (const userId of winners) insertWinner.run(id, userId);
+      return true;
+    });
+    return finish();
+  },
   recoverFinishingGiveaways() { return db.prepare("UPDATE giveaways SET status='active' WHERE status='finishing'").run().changes; },
   addCustomReply(guildId, trigger, response, userId) {
     db.prepare("INSERT INTO custom_replies (guild_id,trigger,response,created_by) VALUES (?,?,?,?) ON CONFLICT(guild_id,trigger) DO UPDATE SET response=excluded.response,created_by=excluded.created_by")
