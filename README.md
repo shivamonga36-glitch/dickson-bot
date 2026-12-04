@@ -26,7 +26,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - Button-based member verification with `/setverification` and `/verificationpanel`
 - Private support tickets with configurable staff access via `/setticketrole`, one-open-ticket-per-member protection, and stale-channel cleanup
 - Join-to-create voice rooms with `/setvoicehub`
-- Voice moderation: `/voice-mute`, `/voice-deafen`, `/voice-move`, and `/voice-disconnect`
+- Voice moderation: `/voice-mute`, `/voice-deafen`, `/voice-move`, and `/voice-disconnect`, with actor and bot role-hierarchy checks
 - Native Discord AutoMod setup with `/automod setup`, `/automod status`, and `/automod disable`
 - `/setautorole` for new-member roles
 - `/announce`, `/slowmode`, `/lock`, and `/unlock`
@@ -37,7 +37,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/embed` for custom announcement embeds
 - `/joke` and `/quiz` for clean jokes and trivia
 - `/remindme` with persistent scheduled delivery
-- `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries and scheduled endings
+- `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries, saved winner draws, previous-winner exclusion, failed-post cleanup, and restart recovery
 - `/custom-add`, `/custom-remove`, `/custom-list`, and `/custom` for server-defined slash replies
 - `/coinflip`, `/roll`, `/8ball`, and `/rps`
 - `/ask` for optional AI-powered answers when `OPENAI_API_KEY` is configured; questions are sent to the configured OpenAI API
