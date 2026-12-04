@@ -1,4 +1,4 @@
-const { Client, Collection, GatewayIntentBits, Events } = require("discord.js");
+const { Client, Collection, GatewayIntentBits, Events, ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
 const config = require("./config");
 const utility = require("./commands/utility");
 const moderation = require("./commands/moderation");
@@ -18,60 +18,56 @@ for (const command of [...utility, ...moderation, ...community, ...welcome, ...s
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
-let reminderTimer = null;
-let reminderCheckRunning = false;
+let schedulerTimer = null;
+let schedulerRunning = false;
 
 client.once(Events.ClientReady, readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
-  reminderTimer = setInterval(async () => {
-    if (reminderCheckRunning) return;
-    reminderCheckRunning = true;
+  schedulerTimer = setInterval(async () => {
+    if (schedulerRunning) return;
+    schedulerRunning = true;
     try {
-      const due = db.getDueReminders(Date.now());\n      const dueGiveaways = db.getDueGiveaways(Date.now());
-      for (const giveaway of dueGiveaways) {\n        await giveawayModule.finishGiveaway(client, giveaway).catch(error => console.error("Giveaway finalization failed:", error));\n      }\n      for (const reminder of due) {
+      for (const giveaway of db.getDueGiveaways(Date.now())) {
+        try { await giveawayModule.finishGiveaway(client, giveaway); }
+        catch (error) { console.error("Giveaway finalization failed:", error); }
+      }
+      for (const reminder of db.getDueReminders(Date.now())) {
         try {
           const channel = await client.channels.fetch(reminder.channel_id).catch(() => null);
-          if (channel && channel.isTextBased()) {
-            await channel.send({
-              content: "⏰ <@" + reminder.user_id + "> Reminder: " + reminder.message,
-              allowedMentions: { users: [reminder.user_id] }
-            });
-          }
-        } catch (error) {
-          console.error("Reminder delivery failed:", error);
-        } finally {
+          if (!channel?.isTextBased()) continue;
+          await channel.send({ content: "⏰ <@" + reminder.user_id + "> Reminder: " + reminder.message, allowedMentions: { users: [reminder.user_id] } });
           db.deleteReminder(reminder.id);
-        }
+        } catch (error) { console.error("Reminder delivery failed; it will be retried:", error); }
       }
-    } catch (error) {
-      console.error("Reminder scheduler failed:", error);
-    } finally {
-      reminderCheckRunning = false;
-    }
+    } catch (error) { console.error("Background scheduler failed:", error); }
+    finally { schedulerRunning = false; }
   }, 15000);
-  reminderTimer.unref?.();
+  schedulerTimer.unref?.();
 });
 
 client.on(Events.GuildMemberAdd, async member => {
   try {
     const settings = db.getSettings(member.guild.id);
-    if (settings && settings.autorole_id) {
+    if (settings?.autorole_id) {
       const role = await member.guild.roles.fetch(settings.autorole_id).catch(() => null);
       const botMember = member.guild.members.me;
-      if (role && botMember && role.position < botMember.roles.highest.position) {
-        await member.roles.add(role, "Configured Dickson Bot autorole");
-      }
+      if (role && botMember && !role.managed && role.position < botMember.roles.highest.position) await member.roles.add(role, "Configured Dickson Bot autorole");
     }
-    if (settings && settings.welcome_channel_id) {
+    if (settings?.welcome_channel_id) {
       const channel = await member.guild.channels.fetch(settings.welcome_channel_id).catch(() => null);
-      if (channel && channel.isTextBased()) {
-        await channel.send({ content: "Welcome " + member + "! We're glad you're here. You are member **#" + member.guild.memberCount + "**." });
-      }
+      if (channel?.isTextBased()) await channel.send({ content: "Welcome " + member + "! We are glad you are here. You are member **#" + member.guild.memberCount + "**.", allowedMentions: { users: [member.id] } });
     }
-  } catch (error) {
-    console.error("New-member automation failed:", error);
-  }
+  } catch (error) { console.error("New-member automation failed:", error); }
+});
+
+client.on(Events.GuildMemberRemove, async member => {
+  try {
+    const settings = db.getSettings(member.guild.id);
+    if (!settings?.goodbye_channel_id) return;
+    const channel = await member.guild.channels.fetch(settings.goodbye_channel_id).catch(() => null);
+    if (channel?.isTextBased()) await channel.send({ content: "👋 **" + member.user.tag + "** has left the server." });
+  } catch (error) { console.error("Goodbye automation failed:", error); }
 });
 
 client.on(Events.MessageCreate, async message => {
@@ -79,55 +75,44 @@ client.on(Events.MessageCreate, async message => {
   const key = message.guild.id + ":" + message.author.id;
   const now = Date.now();
   const settings = db.getSettings(message.guild.id);
-
-  // Burst protection uses message event timing and does not need message-content access.
-  if (settings?.anti_spam_enabled) {
-    const member = message.member;
+  if (settings?.anti_spam_enabled && !message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
     const recent = (spamHistory.get(key) || []).filter(timestamp => now - timestamp <= 8000);
     recent.push(now);
     spamHistory.set(key, recent);
-    if (recent.length >= 6 && member?.moderatable && now - (spamTimeouts.get(key) || 0) > 60000) {
+    if (recent.length >= 6 && message.member?.moderatable && now - (spamTimeouts.get(key) || 0) > 60000) {
       spamTimeouts.set(key, now);
       try {
-        await member.timeout(60000, "Automatic anti-spam: message burst");
-        const logChannel = settings.mod_log_channel_id
-          ? await message.guild.channels.fetch(settings.mod_log_channel_id).catch(() => null)
-          : null;
-        if (logChannel?.isTextBased()) {
-          await logChannel.send({
-            content: "🛡️ Anti-spam timed out <@" + member.id + "> for 60 seconds after a message burst.",
-            allowedMentions: { parse: [] }
-          }).catch(() => {});
-        }
-      } catch (error) {
-        console.error("Anti-spam action failed:", error);
-      }
+        await message.member.timeout(60000, "Automatic anti-spam: message burst");
+        const logChannel = settings.mod_log_channel_id ? await message.guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
+        if (logChannel?.isTextBased()) await logChannel.send({ content: "🛡️ Anti-spam timed out <@" + message.author.id + "> for 60 seconds after a message burst.", allowedMentions: { parse: [] } });
+      } catch (error) { console.error("Anti-spam action failed:", error); }
       spamHistory.delete(key);
     }
   }
-
   if (now - (xpCooldown.get(key) || 0) >= 60000) {
     xpCooldown.set(key, now);
     const gained = 15 + Math.floor(Math.random() * 11);
     const result = db.addXp(message.guild.id, message.author.id, gained);
-    if (result.level > result.previousLevel) {
-      message.channel.send("🎉 " + message.author + ", you reached **level " + result.level + "**!").catch(() => {});
-    }
+    if (result.level > result.previousLevel) await message.channel.send("🎉 " + message.author + ", you reached **level " + result.level + "**!").catch(() => {});
   }
-
-  if (xpCooldown.size > 5000) {
-    for (const [entry, timestamp] of xpCooldown) if (now - timestamp > 3600000) xpCooldown.delete(entry);
-  }
-  if (spamHistory.size > 5000) {
-    for (const [entry, timestamps] of spamHistory) {
-      if (!timestamps.length || now - timestamps[timestamps.length - 1] > 60000) spamHistory.delete(entry);
-    }
-  }
+  if (xpCooldown.size > 5000) for (const [entry, timestamp] of xpCooldown) if (now - timestamp > 3600000) xpCooldown.delete(entry);
+  if (spamHistory.size > 5000) for (const [entry, timestamps] of spamHistory) if (!timestamps.length || now - timestamps[timestamps.length - 1] > 60000) spamHistory.delete(entry);
 });
 
 client.on(Events.InteractionCreate, async interaction => {
   if (interaction.isButton()) {
     try {
+      if (interaction.customId.startsWith("dickson:giveaway:")) {
+        const id = Number(interaction.customId.split(":")[2]);
+        const giveaway = db.getGiveaway(id);
+        if (!giveaway || giveaway.status !== "active" || giveaway.ends_at <= Date.now() || giveaway.guild_id !== interaction.guildId) return interaction.reply({ content: "This giveaway is no longer accepting entries.", ephemeral: true });
+        const entered = db.enterGiveaway(id, interaction.user.id);
+        const count = db.getGiveawayEntries(id).length;
+        const channel = await client.channels.fetch(giveaway.channel_id).catch(() => null);
+        const message = channel?.isTextBased() ? await channel.messages.fetch(giveaway.message_id).catch(() => null) : null;
+        if (message) await message.edit({ embeds: [giveawayModule.giveawayEmbed(giveaway, count)] }).catch(() => {});
+        return interaction.reply({ content: entered ? "You have entered giveaway #" + id + "!" : "You are already entered in giveaway #" + id + ".", ephemeral: true });
+      }
       if (interaction.customId === "dickson:ticket:create") {
         await interaction.deferReply({ ephemeral: true });
         const existing = db.getOpenTicket(interaction.guildId, interaction.user.id);
@@ -137,43 +122,33 @@ client.on(Events.InteractionCreate, async interaction => {
         }
         const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 16) || "member";
         const ticketChannel = await interaction.guild.channels.create({
-          name: "ticket-" + safeName,
-          type: 0,
-          topic: "Dickson Bot support ticket for " + interaction.user.id,
+          name: "ticket-" + safeName, type: ChannelType.GuildText, topic: "Dickson Bot support ticket for " + interaction.user.id,
           permissionOverwrites: [
-            { id: interaction.guild.roles.everyone.id, deny: [ "ViewChannel" ] },
-            { id: interaction.user.id, allow: [ "ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles" ] },
-            { id: interaction.client.user.id, allow: [ "ViewChannel", "SendMessages", "ReadMessageHistory", "ManageChannels" ] }
-          ],
-          reason: "Support ticket opened by " + interaction.user.tag
+            { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+            { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] },
+            { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] }
+          ], reason: "Support ticket opened by " + interaction.user.tag
         });
-        db.createTicket(interaction.guildId, ticketChannel.id, interaction.user.id);
-        const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
-        const closeRow = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId("dickson:ticket:close").setLabel("Close ticket").setStyle(ButtonStyle.Danger).setEmoji("🔒")
-        );
-        await ticketChannel.send({
-          content: "<@" + interaction.user.id + ">",
-          embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle("Support ticket opened").setDescription("Tell the support team what you need help with. Do not share passwords or private account credentials.")],
-          components: [closeRow],
-          allowedMentions: { users: [interaction.user.id] }
-        });
+        try { db.createTicket(interaction.guildId, ticketChannel.id, interaction.user.id); }
+        catch (error) { await ticketChannel.delete("Ticket database registration failed").catch(() => {}); throw error; }
+        const closeRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dickson:ticket:close").setLabel("Close ticket").setStyle(ButtonStyle.Danger).setEmoji("🔒"));
+        await ticketChannel.send({ content: "<@" + interaction.user.id + ">", embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle("Support ticket opened").setDescription("Tell the support team what you need help with. Do not share passwords or private account credentials.")], components: [closeRow], allowedMentions: { users: [interaction.user.id] } });
         return interaction.editReply({ content: "Your private ticket is ready: " + ticketChannel });
       }
       if (interaction.customId === "dickson:ticket:close") {
         const ticket = db.getTicket(interaction.channelId);
         if (!ticket || ticket.status !== "open") return interaction.reply({ content: "This ticket is already closed or is not registered.", ephemeral: true });
         const isOwner = ticket.owner_id === interaction.user.id;
-        const isStaff = interaction.memberPermissions?.has(require("discord.js").PermissionFlagsBits.ManageChannels);
+        const isStaff = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
         if (!isOwner && !isStaff) return interaction.reply({ content: "Only the ticket owner or a channel manager can close this ticket.", ephemeral: true });
-        if (!db.closeTicket(interaction.channelId)) return interaction.reply({ content: "This ticket has already been closed.", ephemeral: true });
         await interaction.channel.permissionOverwrites.edit(ticket.owner_id, { SendMessages: false }, "Ticket closed");
+        if (!db.closeTicket(interaction.channelId)) return interaction.reply({ content: "This ticket has already been closed.", ephemeral: true });
         await interaction.reply({ content: "🔒 Ticket closed. Staff can still review the conversation." });
         return;
       }
     } catch (error) {
-      console.error("Ticket interaction failed:", error);
-      const payload = { content: "I couldn't complete that ticket action. Check the bot's channel permissions and logs.", ephemeral: true };
+      console.error("Button interaction failed:", error);
+      const payload = { content: "I could not complete that action. Check the bot permissions and logs.", ephemeral: true };
       if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
       else await interaction.reply(payload).catch(() => {});
     }
@@ -182,9 +157,8 @@ client.on(Events.InteractionCreate, async interaction => {
   if (!interaction.isChatInputCommand()) return;
   const command = client.commands.get(interaction.commandName);
   if (!command) return;
-  try {
-    await command.execute(interaction);
-  } catch (error) {
+  try { await command.execute(interaction); }
+  catch (error) {
     console.error("Command /" + interaction.commandName + " failed:", error);
     const payload = { content: "Something went wrong while running that command. Please check the bot logs.", ephemeral: true };
     if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
@@ -193,7 +167,7 @@ client.on(Events.InteractionCreate, async interaction => {
 });
 
 function shutdown() {
-  if (reminderTimer) clearInterval(reminderTimer);
+  if (schedulerTimer) clearInterval(schedulerTimer);
   try { db.close(); } finally { client.destroy(); process.exit(0); }
 }
 process.on("SIGINT", shutdown);
