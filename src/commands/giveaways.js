@@ -16,9 +16,14 @@ async function finishGiveaway(client, g) {
   if (!db.claimGiveawayFinish(g.id)) return false;
   try {
     const entries = db.getGiveawayEntries(g.id);
-    const pool = [...entries], winners = [];
-    while (pool.length && winners.length < g.winners) {
-      winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    let winners = db.getGiveawayWinners(g.id);
+    if (!winners.length && entries.length) {
+      const pool = [...entries], selected = [];
+      while (pool.length && selected.length < g.winners) {
+        selected.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      // Persist the draw before contacting Discord so a restart cannot silently redraw winners.
+      winners = db.saveGiveawayWinners(g.id, selected);
     }
     const message = g.message_id ? await channel.messages.fetch(g.message_id).catch(() => null) : null;
     if (message) {
@@ -28,7 +33,7 @@ async function finishGiveaway(client, g) {
       ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**."
       : "The giveaway for **" + g.prize + "** ended with no entries.";
     await channel.send({ content: announcement, allowedMentions: { users: winners } });
-    if (!db.finishGiveaway(g.id, winners)) throw new Error("Could not mark giveaway as ended after announcing winners.");
+    if (!db.finishGiveaway(g.id)) throw new Error("Could not mark giveaway as ended after announcing winners.");
     return true;
   } catch (error) {
     db.restoreGiveaway(g.id);
