@@ -93,7 +93,26 @@ client.on(Events.GuildMemberAdd, async member => {
   } catch (error) { console.error("New-member automation failed:", error); }
 });
 
-client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {\n  try {\n    const settings = db.getSettings(guild.id);\n    if (!settings?.anti_nuke_enabled) return;\n    const destructive = [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick, AuditLogEvent.ChannelDelete, AuditLogEvent.RoleDelete, AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookDelete, AuditLogEvent.BotAdd];\n    if (!destructive.includes(entry.action) || !entry.executorId || entry.executorId === client.user.id) return;\n    const key = guild.id + ":" + entry.executorId;\n    const now = Date.now();\n    const recent = (nukeActions.get(key) || []).filter(timestamp => now - timestamp <= 10000);\n    recent.push(now);\n    nukeActions.set(key, recent);\n    if (recent.length >= 3 && now - (nukeAlertCooldown.get(key) || 0) > 60000) {\n      nukeAlertCooldown.set(key, now);\n      const channel = settings.mod_log_channel_id ? await guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;\n      if (channel?.isTextBased()) await channel.send({ content: "🚨 **Possible anti-nuke incident:** <@" + entry.executorId + "> performed " + recent.length + " destructive server actions within 10 seconds. Review the audit log immediately.", allowedMentions: { parse: [] } });\n    }\n  } catch (error) { console.error("Anti-nuke audit monitor failed:", error); }\n});\n\nclient.on(Events.GuildMemberRemove, async member => {
+client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
+  try {
+    const settings = db.getSettings(guild.id);
+    if (!settings?.anti_nuke_enabled) return;
+    const destructive = [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick, AuditLogEvent.ChannelDelete, AuditLogEvent.RoleDelete, AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookDelete, AuditLogEvent.BotAdd];
+    if (!destructive.includes(entry.action) || !entry.executorId || entry.executorId === client.user.id) return;
+    const key = guild.id + ":" + entry.executorId;
+    const now = Date.now();
+    const recent = (nukeActions.get(key) || []).filter(timestamp => now - timestamp <= 10000);
+    recent.push(now);
+    nukeActions.set(key, recent);
+    if (recent.length >= 3 && now - (nukeAlertCooldown.get(key) || 0) > 60000) {
+      nukeAlertCooldown.set(key, now);
+      const channel = settings.mod_log_channel_id ? await guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
+      if (channel?.isTextBased()) await channel.send({ content: "🚨 **Possible anti-nuke incident:** <@" + entry.executorId + "> performed " + recent.length + " destructive server actions within 10 seconds. Review the audit log immediately.", allowedMentions: { parse: [] } });
+    }
+  } catch (error) { console.error("Anti-nuke audit monitor failed:", error); }
+});
+
+client.on(Events.GuildMemberRemove, async member => {
   try {
     const settings = db.getSettings(member.guild.id);
     if (!settings?.goodbye_channel_id) return;
