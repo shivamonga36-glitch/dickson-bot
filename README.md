@@ -39,6 +39,9 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries and scheduled endings
 - `/custom-add`, `/custom-remove`, `/custom-list`, and `/custom` for server-defined slash replies
 - `/coinflip`, `/roll`, `/8ball`, and `/rps`
+- `/ask` for optional AI-powered answers when `OPENAI_API_KEY` is configured
+- Local music library commands: `/music-library`, `/play`, `/queue`, `/skip`, `/pause`, `/resume`, and `/stop`
+- Optional OAuth-protected web dashboard for welcome, moderation-log, voice-room, verification-role, ticket-role, anti-spam, anti-raid, and anti-nuke settings
 
 ## Requirements
 - Node.js 22.12.0 or newer
@@ -65,5 +68,8 @@ Run `npm run check` for JavaScript syntax validation and `npm test` for database
 ## Hosting notes
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
-## Planned
-Advanced anti-raid safeguards beyond detection and alerts are not implemented yet. Music playback uses a local audio library only: add audio you own or are licensed to use as .ogg Opus or .webm Opus files in the audio/ folder, then use /music-library, /play, /queue, /skip, /pause, /resume, and /stop. No external music streaming or downloading is included. The optional OAuth-protected web dashboard is included. Set `DASHBOARD_ENABLED=true`, `DASHBOARD_BASE_URL`, `DISCORD_CLIENT_SECRET`, and a random `SESSION_SECRET` (at least 32 characters) to enable it. Add the exact callback URL `https://your-domain/auth/callback` to the Discord application OAuth2 redirect list. Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` to enable `/ask`.
+## Important configuration notes
+- Music playback uses a local audio library only. Add audio you own or are licensed to use as `.ogg` Opus or `.webm` Opus files in the `audio/` folder. No external music streaming or downloading is included.
+- To enable the dashboard, set `DASHBOARD_ENABLED=true`, `DASHBOARD_BASE_URL`, `DISCORD_CLIENT_SECRET`, and a random `SESSION_SECRET` (at least 32 characters). Add the exact callback URL `https://your-domain/auth/callback` to the Discord application OAuth2 redirect list.
+- Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` to enable `/ask`.
+- Anti-raid and anti-nuke currently detect suspicious bursts and alert moderators; they do not automatically ban, kick, or strip permissions. Advanced response automation remains planned.
