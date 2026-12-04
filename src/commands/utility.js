@@ -149,7 +149,7 @@ module.exports = [
         .addChoices({name:"Moderation",value:"moderation"},{name:"Server tools",value:"server"},{name:"Community & economy",value:"community"},{name:"Utilities",value:"utility"},{name:"Voice",value:"voice"})),
     async execute(i) {
       const groups={
-        moderation:["warn","warnings","clearwarnings","timeout","kick","ban","unban","purge","setmodlog","antispam","antiraid","antinuke","automod"],
+        moderation:["warn","warnings","clearwarnings","role-add","role-remove","timeout","kick","ban","unban","purge","setmodlog","antispam","antiraid","antinuke","automod"],
         server:["setwelcome","setgoodbye","setautorole","setverification","verificationpanel","announce","slowmode","lock","unlock","ticketpanel","setticketrole","remindme","giveaway","custom-add","custom-remove","custom-list","custom"],
         community:["level","leaderboard","daily","balance","work","pay","shop","buy","inventory"],
         utility:["ping","serverinfo","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","embed","help","ask"],
