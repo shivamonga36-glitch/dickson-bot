@@ -6,7 +6,7 @@ const modules = [
   require("../src/commands/server-management"), require("../src/commands/settings"),
   require("../src/commands/tickets"), require("../src/commands/reminders"),
   require("../src/commands/custom-replies"), require("../src/commands/economy"),
-  require("../src/commands/voice"), require("../src/commands/automod"), require("../src/commands/ai"),
+  require("../src/commands/voice"), require("../src/commands/automod"), require("../src/commands/ai"), require("../src/commands/verification"),
   require("../src/commands/giveaways").commands
 ];
 test("all slash command names are unique and serialize", () => {
