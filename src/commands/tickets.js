@@ -33,7 +33,8 @@ module.exports = [
       .addRoleOption(option => option.setName("role").setDescription("Support staff role").setRequired(true)),
     async execute(interaction) {
       const role=interaction.options.getRole("role",true);
-      if(role.id === interaction.guild.id || role.managed || role.position >= interaction.guild.members.me.roles.highest.position) return interaction.reply({content:"I cannot grant this role access. Move my bot role above it and choose a normal role.",ephemeral:true});
+      const actor=await interaction.guild.members.fetch(interaction.user.id);
+      if(role.id === interaction.guild.id || role.managed || role.position >= interaction.guild.members.me.roles.highest.position || (interaction.user.id !== interaction.guild.ownerId && role.position >= actor.roles.highest.position)) return interaction.reply({content:"I cannot grant this role access. Choose a normal role below both your highest role and my bot role.",ephemeral:true});
       db.setTicketSupportRole(interaction.guildId,role.id);
       await interaction.reply({content:"Ticket support staff role set to "+role+". New tickets will be visible to this role.",ephemeral:true});
     }
