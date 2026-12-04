@@ -55,11 +55,11 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 Never commit `.env` or share your bot token. Store secrets only in your hosting provider's environment-variable settings.
 
 ## Discord permissions and intents
-Invite the bot with only the permissions needed for enabled features: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Roles, Manage Channels, Manage Server, Mute Members, Deafen Members, Move Members, Connect, and Speak. Give it only the permissions it needs.
+Invite the bot with only the permissions needed for enabled features: View Channels, Send Messages, Embed Links, Read Message History, Add Reactions, Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Roles, Manage Channels, Manage Server, View Audit Log, Mute Members, Deafen Members, Move Members, Connect, and Speak. Give it only the permissions it needs.
 
 Enable the **Server Members Intent** in the Discord Developer Portal for autoroles, verification and welcome events. Voice State events are enabled by the bot in code. Grant **View Audit Log** if you enable `/antinuke`. Message Content intent is not currently required; XP and burst anti-spam count message events without reading message text.
 
-## Hosting notes
+## Checks\nRun `npm run check` for JavaScript syntax validation and `npm test` for database migration, persistence, and slash-command registration tests.\n\n## Hosting notes
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
