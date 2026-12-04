@@ -21,6 +21,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ### Server tools
 - `/setwelcome` for join messages
 - `/setgoodbye` for departure messages
+- Button-based member verification with `/setverification` and `/verificationpanel`
 - Join-to-create voice rooms with `/setvoicehub`
 - Voice moderation: `/voice-mute`, `/voice-deafen`, `/voice-move`, and `/voice-disconnect`
 - Native Discord AutoMod setup with `/automod setup`, `/automod status`, and `/automod disable`
