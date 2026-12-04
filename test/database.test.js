@@ -32,6 +32,14 @@ test("inventory purchases deduct coins and increment quantity", () => {
   assert.equal(db.buyInventoryItem("g1", "u1", "free_coins", -100), false);
   assert.equal(db.buyInventoryItem("g1", "u1", "../invalid", 0), false);
 });
+test("only one open ticket per member is allowed and closed tickets can be replaced", () => {
+  db.createTicket("ticket-guild", "ticket-channel-1", "ticket-owner");
+  assert.throws(() => db.createTicket("ticket-guild", "ticket-channel-2", "ticket-owner"));
+  assert.equal(db.closeTicket("ticket-channel-1"), true);
+  db.createTicket("ticket-guild", "ticket-channel-2", "ticket-owner");
+  assert.equal(db.getOpenTicket("ticket-guild", "ticket-owner").channel_id, "ticket-channel-2");
+});
+
 test("failed reminders are retried and eventually removed", () => {
   const id = db.createReminder("g1", "missing-channel", "u1", "Test reminder", Date.now()-1000);
   assert.equal(db.failReminder(id), false);
