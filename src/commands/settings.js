@@ -31,4 +31,18 @@ module.exports = [
       });
     }
   }
+  ,
+  {
+    data: new SlashCommandBuilder()
+      .setName("antiraid")
+      .setDescription("Enable or disable join-burst raid alerts.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addBooleanOption(option => option.setName("enabled").setDescription("Whether raid alerts should be enabled").setRequired(true)),
+    async execute(interaction) {
+      const enabled=interaction.options.getBoolean("enabled",true);
+      db.setAntiRaid(interaction.guildId,enabled);
+      await interaction.reply({content:enabled?"Anti-raid alerts are enabled. I will notify the moderation log when many members join quickly.":"Anti-raid alerts are disabled.",ephemeral:true});
+    }
+  }
+
 ];
