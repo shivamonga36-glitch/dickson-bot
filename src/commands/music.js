@@ -51,7 +51,7 @@ async function playNext(guildId) {
   } catch (error) {
     queue.current = null;
     console.error("Music track failed:", error);
-    await queue.textChannel.send("I could not play **" + track.name + "**. Check that it is a valid Opus audio file.").catch(() => {});
+    await queue.textChannel.send({ content: "I could not play **" + track.name + "**. Check that it is a valid Opus audio file.", allowedMentions: { parse: [] } }).catch(() => {});
     queue.loading = false;
     return playNext(guildId);
   }
@@ -144,7 +144,8 @@ const commands = [
         const queue = await getOrCreateQueue(i);
         queue.songs.push(track);
         if (!queue.current && queue.player.state.status === AudioPlayerStatus.Idle && !queue.loading) await playNext(i.guildId);
-        await i.reply({ content: "🎵 Added **" + track.name + "** to the music queue." });
+        if (queue.songs.length > 50) { queue.songs.pop(); return i.reply({ content: "The queue is full (50 upcoming tracks).", ephemeral: true }); }
+        await i.reply({ content: "🎵 Added **" + track.name + "** to the music queue.", allowedMentions: { parse: [] } });
       } catch (error) {
         await i.reply({ content: error.message || "I could not start music playback.", ephemeral: true });
       }
@@ -155,7 +156,7 @@ const commands = [
     async execute(i) {
       const tracks = listTracks();
       const list = tracks.slice(0, 40).map((track, index) => (index + 1) + ". " + track.name).join("\n");
-      await i.reply({ content: tracks.length ? "**Local music library**\n" + list + (tracks.length > 40 ? "\n…and " + (tracks.length - 40) + " more." : "") : "The audio library is empty. Add authorized .ogg Opus or .webm Opus files to the audio folder.", ephemeral: true });
+      await i.reply({ content: tracks.length ? "**Local music library**\n" + list + (tracks.length > 40 ? "\n…and " + (tracks.length - 40) + " more." : "") : "The audio library is empty. Add authorized .ogg Opus or .webm Opus files to the audio folder.", ephemeral: true, allowedMentions: { parse: [] } });
     }
   },
   {
@@ -196,7 +197,7 @@ const commands = [
       const upcoming = queue.songs.slice(0, 15).map((track, index) => (index + 1) + ". " + track.name).join("\n");
       const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("🎶 Music queue")
         .setDescription("**Now playing:** " + (queue.current?.name || "Starting…") + (upcoming ? "\n\n**Up next**\n" + upcoming : "\n\nNo more tracks queued."));
-      await i.reply({ embeds: [embed], ephemeral: true });
+      await i.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     }
   },
   {
