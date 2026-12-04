@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "deploy:commands": "node src/deploy-commands.js",
-    "check": "node --check src/index.js && node --check src/deploy-commands.js && node --check src/config.js && node --check src/lib/database.js && node --check src/commands/utility.js && node --check src/commands/moderation.js && node --check src/commands/community.js && node --check src/commands/welcome.js && node --check src/commands/server-management.js && node --check src/commands/settings.js && node --check src/commands/tickets.js"
+    "check": "node --check src/index.js && node --check src/deploy-commands.js && node --check src/config.js && node --check src/lib/database.js && node --check src/commands/utility.js && node --check src/commands/moderation.js && node --check src/commands/community.js && node --check src/commands/welcome.js && node --check src/commands/server-management.js && node --check src/commands/settings.js && node --check src/commands/tickets.js && node --check src/commands/reminders.js"
   },
   "engines": {
     "node": ">=20.11.0"
