@@ -34,6 +34,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ### Utilities
 - `/ping`, `/serverinfo`, `/userinfo`, `/avatar`, `/roleinfo`, `/channelinfo`, and `/poll`
 - `/embed` for custom announcement embeds
+- `/joke` and `/quiz` for clean jokes and trivia
 - `/remindme` with persistent scheduled delivery
 - `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries and scheduled endings
 - `/custom-add`, `/custom-remove`, `/custom-list`, and `/custom` for server-defined slash replies
