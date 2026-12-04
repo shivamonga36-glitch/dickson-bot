@@ -8,7 +8,6 @@ const serverManagement = require("./commands/server-management");
 const settingsCommands = require("./commands/settings");
 const ticketCommands = require("./commands/tickets");
 const reminderCommands = require("./commands/reminders");
-const ticketCommands = require("./commands/tickets");
 const db = require("./lib/database");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages] });
