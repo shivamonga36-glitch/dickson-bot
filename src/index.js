@@ -6,11 +6,12 @@ const community = require("./commands/community");
 const welcome = require("./commands/welcome");
 const serverManagement = require("./commands/server-management");
 const settingsCommands = require("./commands/settings");
+const ticketCommands = require("./commands/tickets");
 const db = require("./lib/database");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
-for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands]) client.commands.set(command.data.name, command);
+for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands]) client.commands.set(command.data.name, command);
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
@@ -93,6 +94,59 @@ client.on(Events.MessageCreate, async message => {
 });
 
 client.on(Events.InteractionCreate, async interaction => {
+  if (interaction.isButton()) {
+    try {
+      if (interaction.customId === "dickson:ticket:create") {
+        await interaction.deferReply({ ephemeral: true });
+        const existing = db.getOpenTicket(interaction.guildId, interaction.user.id);
+        if (existing) {
+          const existingChannel = await interaction.guild.channels.fetch(existing.channel_id).catch(() => null);
+          if (existingChannel) return interaction.editReply({ content: "You already have an open ticket: " + existingChannel });
+        }
+        const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 16) || "member";
+        const ticketChannel = await interaction.guild.channels.create({
+          name: "ticket-" + safeName,
+          type: 0,
+          topic: "Dickson Bot support ticket for " + interaction.user.id,
+          permissionOverwrites: [
+            { id: interaction.guild.roles.everyone.id, deny: [ "ViewChannel" ] },
+            { id: interaction.user.id, allow: [ "ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles" ] },
+            { id: interaction.client.user.id, allow: [ "ViewChannel", "SendMessages", "ReadMessageHistory", "ManageChannels" ] }
+          ],
+          reason: "Support ticket opened by " + interaction.user.tag
+        });
+        db.createTicket(interaction.guildId, ticketChannel.id, interaction.user.id);
+        const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
+        const closeRow = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("dickson:ticket:close").setLabel("Close ticket").setStyle(ButtonStyle.Danger).setEmoji("🔒")
+        );
+        await ticketChannel.send({
+          content: "<@" + interaction.user.id + ">",
+          embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle("Support ticket opened").setDescription("Tell the support team what you need help with. Do not share passwords or private account credentials.")],
+          components: [closeRow],
+          allowedMentions: { users: [interaction.user.id] }
+        });
+        return interaction.editReply({ content: "Your private ticket is ready: " + ticketChannel });
+      }
+      if (interaction.customId === "dickson:ticket:close") {
+        const ticket = db.getTicket(interaction.channelId);
+        if (!ticket || ticket.status !== "open") return interaction.reply({ content: "This ticket is already closed or is not registered.", ephemeral: true });
+        const isOwner = ticket.owner_id === interaction.user.id;
+        const isStaff = interaction.memberPermissions?.has(require("discord.js").PermissionFlagsBits.ManageChannels);
+        if (!isOwner && !isStaff) return interaction.reply({ content: "Only the ticket owner or a channel manager can close this ticket.", ephemeral: true });
+        if (!db.closeTicket(interaction.channelId)) return interaction.reply({ content: "This ticket has already been closed.", ephemeral: true });
+        await interaction.channel.permissionOverwrites.edit(ticket.owner_id, { SendMessages: false }, "Ticket closed");
+        await interaction.reply({ content: "🔒 Ticket closed. Staff can still review the conversation." });
+        return;
+      }
+    } catch (error) {
+      console.error("Ticket interaction failed:", error);
+      const payload = { content: "I couldn't complete that ticket action. Check the bot's channel permissions and logs.", ephemeral: true };
+      if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
+      else await interaction.reply(payload).catch(() => {});
+    }
+    return;
+  }
   if (!interaction.isChatInputCommand()) return;
   const command = client.commands.get(interaction.commandName);
   if (!command) return;
