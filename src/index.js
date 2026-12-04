@@ -59,10 +59,17 @@ client.once(Events.ClientReady, async readyClient => {
       for (const reminder of db.getDueReminders(Date.now())) {
         try {
           const channel = await client.channels.fetch(reminder.channel_id).catch(() => null);
-          if (!channel?.isTextBased()) continue;
+          if (!channel?.isTextBased()) {
+            const abandoned = db.failReminder(reminder.id);
+            console.warn("Reminder #" + reminder.id + " could not be delivered because its channel is unavailable." + (abandoned ? " It was removed after five failed attempts." : ""));
+            continue;
+          }
           await channel.send({ content: "⏰ <@" + reminder.user_id + "> Reminder: " + reminder.message, allowedMentions: { users: [reminder.user_id] } });
           db.deleteReminder(reminder.id);
-        } catch (error) { console.error("Reminder delivery failed; it will be retried:", error); }
+        } catch (error) {
+          const abandoned = db.failReminder(reminder.id);
+          console.error("Reminder delivery failed." + (abandoned ? " It was removed after five failed attempts." : " It will be retried."), error);
+        }
       }
     } catch (error) { console.error("Background scheduler failed:", error); }
     finally { schedulerRunning = false; }
