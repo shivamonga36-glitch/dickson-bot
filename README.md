@@ -24,7 +24,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/setwelcome` for join messages
 - `/setgoodbye` for departure messages
 - Button-based member verification with `/setverification` and `/verificationpanel`
-- Private support tickets with configurable staff access via `/setticketrole`
+- Private support tickets with configurable staff access via `/setticketrole`, one-open-ticket-per-member protection, and stale-channel cleanup
 - Join-to-create voice rooms with `/setvoicehub`
 - Voice moderation: `/voice-mute`, `/voice-deafen`, `/voice-move`, and `/voice-disconnect`
 - Native Discord AutoMod setup with `/automod setup`, `/automod status`, and `/automod disable`
@@ -33,14 +33,14 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/setmodlog` to choose the moderation log channel
 
 ### Utilities
-- `/ping`, `/serverinfo`, `/userinfo`, `/avatar`, `/roleinfo`, `/channelinfo`, and `/poll`
+- `/ping`, `/botinfo`, `/serverinfo`, `/serverstats`, `/userinfo`, `/avatar`, `/roleinfo`, `/channelinfo`, and `/poll`
 - `/embed` for custom announcement embeds
 - `/joke` and `/quiz` for clean jokes and trivia
 - `/remindme` with persistent scheduled delivery
 - `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries and scheduled endings
 - `/custom-add`, `/custom-remove`, `/custom-list`, and `/custom` for server-defined slash replies
 - `/coinflip`, `/roll`, `/8ball`, and `/rps`
-- `/ask` for optional AI-powered answers when `OPENAI_API_KEY` is configured
+- `/ask` for optional AI-powered answers when `OPENAI_API_KEY` is configured; questions are sent to the configured OpenAI API
 - Local music library commands: `/music-library`, `/play`, `/queue`, `/skip`, `/pause`, `/resume`, and `/stop`
 - Optional OAuth-protected web dashboard for welcome, moderation-log, voice-room, verification-role, ticket-role, anti-spam, anti-raid, and anti-nuke settings
 
