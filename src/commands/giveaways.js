@@ -1,0 +1,56 @@
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require("discord.js");
+const db = require("../lib/database");
+
+function giveawayEmbed(g, entrants, ended = false, winners = []) {
+  return new EmbedBuilder().setColor(ended ? 0x95A5A6 : 0x57F287)
+    .setTitle(ended ? "🎉 Giveaway ended" : "🎉 Giveaway")
+    .setDescription("**Prize:** " + g.prize + "\n**Winners:** " + g.winners + "\n**Entries:** " + entrants +
+      "\n**Hosted by:** <@" + g.host_id + ">" + (ended ? "\n\n**Selected:** " + (winners.length ? winners.map(id => "<@" + id + ">").join(", ") : "No valid entries.") : "\n**Ends:** <t:" + Math.floor(g.ends_at / 1000) + ":R>"))
+    .setFooter({ text: "Giveaway #" + g.id });
+}
+async function finishGiveaway(client, g) {
+  if (!db.finishGiveaway(g.id)) return;
+  const entries = db.getGiveawayEntries(g.id), pool = [...entries], winners = [];
+  while (pool.length && winners.length < g.winners) winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const channel = await client.channels.fetch(g.channel_id).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const message = g.message_id ? await channel.messages.fetch(g.message_id).catch(() => null) : null;
+  if (message) await message.edit({ embeds: [giveawayEmbed(g, entries.length, true, winners)], components: [] }).catch(() => {});
+  await channel.send({ content: winners.length ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**." : "The giveaway for **" + g.prize + "** ended with no entries.", allowedMentions: { users: winners } }).catch(() => {});
+}
+module.exports = {
+  commands: [{
+    data: new SlashCommandBuilder().setName("giveaway").setDescription("Manage server giveaways.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand(s => s.setName("start").setDescription("Start a giveaway.")
+        .addStringOption(o => o.setName("prize").setDescription("Prize").setMaxLength(200).setRequired(true))
+        .addIntegerOption(o => o.setName("minutes").setDescription("Duration in minutes").setMinValue(1).setMaxValue(10080).setRequired(true))
+        .addIntegerOption(o => o.setName("winners").setDescription("Number of winners").setMinValue(1).setMaxValue(10)))
+      .addSubcommand(s => s.setName("end").setDescription("End a giveaway early.").addIntegerOption(o => o.setName("id").setDescription("Giveaway ID").setMinValue(1).setRequired(true)))
+      .addSubcommand(s => s.setName("reroll").setDescription("Pick a new winner.").addIntegerOption(o => o.setName("id").setDescription("Giveaway ID").setMinValue(1).setRequired(true))),
+    async execute(i) {
+      const action = i.options.getSubcommand();
+      if (action === "start") {
+        const prize = i.options.getString("prize", true), minutes = i.options.getInteger("minutes", true), winners = i.options.getInteger("winners") || 1;
+        const endsAt = Date.now() + minutes * 60000, id = db.createGiveaway(i.guildId, i.channelId, prize, i.user.id, winners, endsAt), g = db.getGiveaway(id);
+        const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dickson:giveaway:" + id).setLabel("Enter giveaway").setStyle(ButtonStyle.Success).setEmoji("🎉"));
+        const message = await i.channel.send({ embeds: [giveawayEmbed(g, 0)], components: [row] });
+        db.setGiveawayMessage(id, message.id);
+        return i.reply({ content: "Giveaway #" + id + " started in this channel.", ephemeral: true });
+      }
+      const id = i.options.getInteger("id", true), g = db.getGiveaway(id);
+      if (!g || g.guild_id !== i.guildId) return i.reply({ content: "Giveaway not found in this server.", ephemeral: true });
+      if (action === "end") {
+        if (g.status !== "active") return i.reply({ content: "That giveaway has already ended.", ephemeral: true });
+        await i.reply({ content: "Ending giveaway #" + id + ".", ephemeral: true });
+        await finishGiveaway(i.client, g); return;
+      }
+      if (g.status !== "ended") return i.reply({ content: "You can reroll only a completed giveaway.", ephemeral: true });
+      const entries = db.getGiveawayEntries(id);
+      if (!entries.length) return i.reply({ content: "There are no entries to reroll.", ephemeral: true });
+      const winner = entries[Math.floor(Math.random() * entries.length)];
+      await i.reply({ content: "🎉 New winner for **" + g.prize + "**: <@" + winner + ">!", allowedMentions: { users: [winner] } });
+    }
+  }],
+  finishGiveaway, giveawayEmbed
+}
