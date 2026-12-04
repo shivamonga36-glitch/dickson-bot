@@ -33,9 +33,21 @@ test("giveaway entries are unique and completion is one-way", () => {
   assert.equal(db.enterGiveaway(id, "u1"), true);
   assert.equal(db.enterGiveaway(id, "u1"), false);
   assert.deepEqual(db.getGiveawayEntries(id), ["u1"]);
+  assert.equal(db.claimGiveawayFinish(id), true);
+  assert.equal(db.claimGiveawayFinish(id), false);
   assert.equal(db.finishGiveaway(id), true);
   assert.equal(db.finishGiveaway(id), false);
 });
+test("interrupted giveaway finalization can be recovered and retried", () => {
+  const id = db.createGiveaway("g1", "c1", "Recovery prize", "host", 1, Date.now()+10000);
+  assert.equal(db.claimGiveawayFinish(id), true);
+  assert.equal(db.recoverFinishingGiveaways(), 1);
+  assert.equal(db.getGiveaway(id).status, "active");
+  assert.equal(db.claimGiveawayFinish(id), true);
+  db.restoreGiveaway(id);
+  assert.equal(db.getGiveaway(id).status, "active");
+});
+
 test("custom replies are scoped to a server", () => {
   db.addCustomReply("g1", "rules", "Be kind", "admin");
   assert.equal(db.getCustomReply("g1", "RULES"), "Be kind");
