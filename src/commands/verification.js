@@ -2,9 +2,9 @@ const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, Act
 const db = require("../lib/database");
 module.exports = [
   { data: new SlashCommandBuilder().setName("setverification").setDescription("Choose the role members receive after verification.")
-      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
       .addRoleOption(o=>o.setName("role").setDescription("Verified member role").setRequired(true)),
-    async execute(i) { const role=i.options.getRole("role",true); if(role.id===i.guild.id||role.managed||role.position>=i.guild.members.me.roles.highest.position)return i.reply({content:"I cannot assign that role. Move my bot role above it and choose a normal role.",ephemeral:true}); db.setVerificationRole(i.guildId,role.id); await i.reply({content:"Verified members will receive "+role+".",ephemeral:true}); }
+    async execute(i) { const role=i.options.getRole("role",true), actor=await i.guild.members.fetch(i.user.id); const unsafe=[PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone]; if(role.id===i.guild.id||role.managed||role.position>=i.guild.members.me.roles.highest.position||role.permissions.any(unsafe)||(i.user.id!==i.guild.ownerId&&role.position>=actor.roles.highest.position))return i.reply({content:"I cannot assign that role. Choose a safe member role below both your highest role and my bot role.",ephemeral:true}); db.setVerificationRole(i.guildId,role.id); await i.reply({content:"Verified members will receive "+role+".",ephemeral:true}); }
   },
   { data: new SlashCommandBuilder().setName("verificationpanel").setDescription("Post a verification button panel.")
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
