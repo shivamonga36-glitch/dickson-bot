@@ -231,6 +231,7 @@ client.on(Events.InteractionCreate, async interaction => {
         if (existing) {
           const existingChannel = await interaction.guild.channels.fetch(existing.channel_id).catch(() => null);
           if (existingChannel) return interaction.editReply({ content: "You already have an open ticket: " + existingChannel });
+          db.closeTicket(existing.channel_id); // Clean up stale records when a ticket channel was deleted.
         }
         const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 16) || "member";
         const ticketSettings = db.getSettings(interaction.guildId);
@@ -256,7 +257,7 @@ client.on(Events.InteractionCreate, async interaction => {
         const isOwner = ticket.owner_id === interaction.user.id;
         const settings = db.getSettings(interaction.guildId);
         const actor = await interaction.guild.members.fetch(interaction.user.id);
-        const isStaff = actor.permissions.has(PermissionFlagsBits.Administrator) || Boolean(settings?.ticket_support_role_id && actor.roles.cache.has(settings.ticket_support_role_id));
+        const isStaff = actor.permissions.has(PermissionFlagsBits.Administrator) || actor.permissions.has(PermissionFlagsBits.ManageChannels) || Boolean(settings?.ticket_support_role_id && actor.roles.cache.has(settings.ticket_support_role_id));
         if (!isOwner && !isStaff) return interaction.reply({ content: "Only the ticket owner or a channel manager can close this ticket.", ephemeral: true });
         await interaction.channel.permissionOverwrites.edit(ticket.owner_id, { SendMessages: false }, "Ticket closed");
         if (!db.closeTicket(interaction.channelId)) return interaction.reply({ content: "This ticket has already been closed.", ephemeral: true });
