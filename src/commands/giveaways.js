@@ -9,11 +9,11 @@ function giveawayEmbed(g, entrants, ended = false, winners = []) {
     .setFooter({ text: "Giveaway #" + g.id });
 }
 async function finishGiveaway(client, g) {
+  const channel = await client.channels.fetch(g.channel_id).catch(() => null);
+  if (!channel?.isTextBased()) return;
   if (!db.finishGiveaway(g.id)) return;
   const entries = db.getGiveawayEntries(g.id), pool = [...entries], winners = [];
   while (pool.length && winners.length < g.winners) winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  const channel = await client.channels.fetch(g.channel_id).catch(() => null);
-  if (!channel?.isTextBased()) return;
   const message = g.message_id ? await channel.messages.fetch(g.message_id).catch(() => null) : null;
   if (message) await message.edit({ embeds: [giveawayEmbed(g, entries.length, true, winners)], components: [] }).catch(() => {});
   await channel.send({ content: winners.length ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**." : "The giveaway for **" + g.prize + "** ended with no entries.", allowedMentions: { users: winners } }).catch(() => {});
