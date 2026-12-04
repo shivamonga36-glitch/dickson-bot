@@ -79,6 +79,18 @@ test("giveaway entries are unique and completion is one-way", () => {
   assert.equal(db.finishGiveaway(id), true);
   assert.equal(db.finishGiveaway(id), false);
 });
+test("giveaway winners are persisted and cannot be selected twice", () => {
+  const id = db.createGiveaway("winner-guild", "winner-channel", "Prize", "host", 1, Date.now()+10000);
+  db.enterGiveaway(id, "winner-a");
+  db.enterGiveaway(id, "winner-b");
+  assert.equal(db.claimGiveawayFinish(id), true);
+  assert.equal(db.finishGiveaway(id, ["winner-a"]), true);
+  assert.deepEqual(db.getGiveawayWinners(id), ["winner-a"]);
+  assert.equal(db.addGiveawayWinner(id, "winner-a"), false);
+  assert.equal(db.addGiveawayWinner(id, "winner-b"), true);
+  assert.deepEqual(new Set(db.getGiveawayWinners(id)), new Set(["winner-a", "winner-b"]));
+});
+
 test("interrupted giveaway finalization can be recovered and retried", () => {
   const id = db.createGiveaway("g1", "c1", "Recovery prize", "host", 1, Date.now()+10000);
   assert.equal(db.claimGiveawayFinish(id), true);
