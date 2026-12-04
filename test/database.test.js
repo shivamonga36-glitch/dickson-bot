@@ -56,6 +56,12 @@ test("dashboard settings are saved together", () => {
   assert.equal(settings.anti_spam_enabled, 1);
   assert.equal(settings.anti_raid_enabled, 0);
   assert.equal(settings.anti_nuke_enabled, 1);
+  assert.throws(() => db.setDashboardSettings("dashboard-guild", {
+    welcomeChannelId: Symbol("invalid SQLite binding"),
+    goodbyeChannelId: null, modLogChannelId: null, voiceHubChannelId: null,
+    verificationRoleId: null, ticketRoleId: null, antiSpam: false, antiRaid: false, antiNuke: false
+  }));
+  assert.equal(db.getSettings("dashboard-guild").welcome_channel_id, "welcome-channel", "failed saves must roll back without partial updates");
 });
 
 test("coin transfers are atomic and reject insufficient funds", () => {
