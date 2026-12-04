@@ -12,6 +12,7 @@ const voiceCommands = require("./commands/voice");
 const automodCommands = require("./commands/automod");
 const aiCommands = require("./commands/ai");
 const verificationCommands = require("./commands/verification");
+const musicModule = require("./commands/music");
 const customReplyCommands = require("./commands/custom-replies");
 const economyCommands = require("./commands/economy");
 const giveawayModule = require("./commands/giveaways");
@@ -20,7 +21,7 @@ const { startDashboard } = require("./dashboard");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildModeration] });
 client.commands = new Collection();
-for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands, ...reminderCommands, ...customReplyCommands, ...economyCommands, ...voiceCommands, ...automodCommands, ...aiCommands, ...verificationCommands, ...giveawayModule.commands]) client.commands.set(command.data.name, command);
+for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands, ...reminderCommands, ...customReplyCommands, ...economyCommands, ...voiceCommands, ...automodCommands, ...aiCommands, ...verificationCommands, ...musicModule.commands, ...giveawayModule.commands]) client.commands.set(command.data.name, command);
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
@@ -262,6 +263,7 @@ client.on(Events.InteractionCreate, async interaction => {
 function shutdown() {
   if (schedulerTimer) clearInterval(schedulerTimer);
   if (dashboardServer) dashboardServer.close();
+  musicModule.stopAll();
   try { db.close(); } finally { client.destroy(); process.exit(0); }
 }
 process.on("SIGINT", shutdown);
