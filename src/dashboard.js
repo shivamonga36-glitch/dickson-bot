@@ -123,7 +123,7 @@ function startDashboard(client) {
   });
   app.post("/dashboard/:guildId/settings",async(req,res)=>{
     if(!req.session.user || req.body.csrf!==req.session.csrf) return res.status(403).send("Invalid session or security token. Refresh the dashboard.");
-    const guild=getAuthorizedGuild(req,req.params.guildId,client);
+    const guild=await getAuthorizedGuild(req,req.params.guildId,client);
     if(!guild) return res.status(403).send("Access denied.");
     await Promise.all([guild.channels.fetch().catch(()=>{}),guild.roles.fetch().catch(()=>{})]);
     const setChannel=(field,types,setter)=>{
