@@ -142,9 +142,9 @@ const commands = [
       if (!track) return i.reply({ content: "Track not found. Use /music-library to see the available local tracks.", ephemeral: true });
       try {
         const queue = await getOrCreateQueue(i);
+        if (queue.songs.length >= 50) return i.reply({ content: "The queue is full (50 upcoming tracks).", ephemeral: true });
         queue.songs.push(track);
         if (!queue.current && queue.player.state.status === AudioPlayerStatus.Idle && !queue.loading) await playNext(i.guildId);
-        if (queue.songs.length > 50) { queue.songs.pop(); return i.reply({ content: "The queue is full (50 upcoming tracks).", ephemeral: true }); }
         await i.reply({ content: "🎵 Added **" + track.name + "** to the music queue.", allowedMentions: { parse: [] } });
       } catch (error) {
         await i.reply({ content: error.message || "I could not start music playback.", ephemeral: true });
@@ -155,8 +155,8 @@ const commands = [
     data: new SlashCommandBuilder().setName("music-library").setDescription("List tracks available in the local audio library."),
     async execute(i) {
       const tracks = listTracks();
-      const list = tracks.slice(0, 40).map((track, index) => (index + 1) + ". " + track.name).join("\n");
-      await i.reply({ content: tracks.length ? "**Local music library**\n" + list + (tracks.length > 40 ? "\n…and " + (tracks.length - 40) + " more." : "") : "The audio library is empty. Add authorized .ogg Opus or .webm Opus files to the audio folder.", ephemeral: true, allowedMentions: { parse: [] } });
+      const list = tracks.slice(0, 20).map((track, index) => (index + 1) + ". " + track.name.slice(0, 70)).join("\n");
+      await i.reply({ content: tracks.length ? "**Local music library**\n" + list + (tracks.length > 20 ? "\n…and " + (tracks.length - 20) + " more." : "") : "The audio library is empty. Add authorized .ogg Opus or .webm Opus files to the audio folder.", ephemeral: true, allowedMentions: { parse: [] } });
     }
   },
   {
@@ -165,7 +165,7 @@ const commands = [
       const queue = queues.get(i.guildId);
       if (!queue || !queue.current) return i.reply({ content: "Nothing is playing right now.", ephemeral: true });
       if (!await requireQueueVoiceChannel(i, queue)) return i.reply({ content: "Join the bot's voice channel first.", ephemeral: true });
-      await i.reply({ content: "⏭️ Skipped **" + queue.current.name + "**." });
+      await i.reply({ content: "⏭️ Skipped **" + queue.current.name + "**.", allowedMentions: { parse: [] } });
       queue.player.stop(true);
     }
   },
