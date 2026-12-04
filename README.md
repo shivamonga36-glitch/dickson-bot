@@ -23,6 +23,8 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 
 ### Utilities
 - `/ping`, `/serverinfo`, `/userinfo`, and `/poll`
+- `/remindme` with persistent scheduled delivery
+- `/coinflip`, `/roll`, `/8ball`, and `/rps`
 
 ## Requirements
 - Node.js 20.11.0 or newer
@@ -47,4 +49,4 @@ Enable the **Server Members Intent** in the Discord Developer Portal for autorol
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
-Giveaways, advanced automod and anti-raid safeguards, richer moderation logs, custom commands, voice tools, music, games, a web dashboard, and optional AI features are not implemented yet.
+Giveaways, advanced automod and anti-raid safeguards, richer moderation logs, custom commands, voice tools, music, a web dashboard, and optional AI features are not implemented yet.
