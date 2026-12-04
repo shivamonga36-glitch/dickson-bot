@@ -12,6 +12,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
 - Join-burst raid alerts with `/antiraid` (alerts moderators; does not automatically punish new members)
 - Destructive audit-log burst alerts with `/antinuke` (detection and notification only)
+- `/security-status` to review configured protections and the moderation log destination
 
 ### Community and economy
 - XP earned from server messages with a per-member cooldown
