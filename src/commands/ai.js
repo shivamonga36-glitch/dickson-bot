@@ -1,10 +1,14 @@
 const { SlashCommandBuilder } = require("discord.js");
+const cooldowns = new Map();
 module.exports = [{
   data: new SlashCommandBuilder().setName("ask").setDescription("Ask Dickson Bot an AI-powered question.")
     .addStringOption(o=>o.setName("question").setDescription("What would you like help with?").setMinLength(3).setMaxLength(1500).setRequired(true)),
   async execute(i) {
     const apiKey=process.env.OPENAI_API_KEY;
     if(!apiKey)return i.reply({content:"AI chat is not configured yet. The server owner must add OPENAI_API_KEY to the bot hosting environment.",ephemeral:true});
+    const now=Date.now(), previous=cooldowns.get(i.user.id)||0;
+    if(now-previous<15000)return i.reply({content:"Please wait "+Math.ceil((15000-(now-previous))/1000)+" seconds before asking another AI question.",ephemeral:true});
+    cooldowns.set(i.user.id,now);
     await i.deferReply({ephemeral:true});
     const question=i.options.getString("question",true);
     try {
