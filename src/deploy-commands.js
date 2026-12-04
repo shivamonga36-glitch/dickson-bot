@@ -7,7 +7,8 @@ const commands = [
   ...require("./commands/welcome"),
   ...require("./commands/server-management"),
   ...require("./commands/settings"),
-  ...require("./commands/tickets")
+  ...require("./commands/tickets"),
+  ...require("./commands/reminders")
 ].map(command => command.data.toJSON());
 
 async function main() {
