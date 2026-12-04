@@ -2,6 +2,12 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const db = require("../lib/database");
 const { logModeration } = require("../lib/logging");
 
+async function canModerateTarget(interaction, target) {
+  if (interaction.user.id === interaction.guild.ownerId) return true;
+  const actor = await interaction.guild.members.fetch(interaction.user.id);
+  return actor.roles.highest.comparePositionTo(target.roles.highest) > 0;
+}
+
 const commands = [
   {
     data: new SlashCommandBuilder()
@@ -43,6 +49,7 @@ const commands = [
       const user = i.options.getUser("user", true);
       const member = await i.guild.members.fetch(user.id).catch(() => null);
       if (!member) return i.reply({ content: "That member is not in this server.", ephemeral: true });
+      if (!await canModerateTarget(i, member)) return i.reply({ content: "You cannot moderate a member with an equal or higher role than yours.", ephemeral: true });
       if (!member.moderatable) return i.reply({ content: "I cannot timeout that member. Check my role position and permissions.", ephemeral: true });
       const minutes = i.options.getInteger("minutes", true);
       const reason = i.options.getString("reason") || `Timeout by ${i.user.tag}`;
@@ -61,6 +68,7 @@ const commands = [
       const user = i.options.getUser("user", true);
       const member = await i.guild.members.fetch(user.id).catch(() => null);
       if (!member) return i.reply({ content: "That member is not in this server.", ephemeral: true });
+      if (!await canModerateTarget(i, member)) return i.reply({ content: "You cannot moderate a member with an equal or higher role than yours.", ephemeral: true });
       if (!member.kickable) return i.reply({ content: "I cannot kick that member. Check my role position and permissions.", ephemeral: true });
       const reason = i.options.getString("reason") || `Kick by ${i.user.tag}`;
       await member.kick(reason);
@@ -77,6 +85,7 @@ const commands = [
     async execute(i) {
       const user = i.options.getUser("user", true);
       const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (member && !await canModerateTarget(i, member)) return i.reply({ content: "You cannot moderate a member with an equal or higher role than yours.", ephemeral: true });
       if (member && !member.bannable) return i.reply({ content: "I cannot ban that member. Check my role position and permissions.", ephemeral: true });
       const reason = i.options.getString("reason") || `Ban by ${i.user.tag}`;
       await i.guild.members.ban(user.id, { reason });
