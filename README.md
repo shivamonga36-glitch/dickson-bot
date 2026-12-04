@@ -7,6 +7,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ### Moderation
 - `/warn`, `/warnings`, and `/clearwarnings` with persistent SQLite records
 - `/unban`, `/timeout`, `/kick`, and `/ban`
+- `/role-add` and `/role-remove` with role-hierarchy safeguards
 - `/purge` for recent messages
 - Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
 - Join-burst raid alerts with `/antiraid` (alerts moderators; does not automatically punish new members)
