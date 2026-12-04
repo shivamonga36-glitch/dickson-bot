@@ -4,11 +4,12 @@ const utility = require("./commands/utility");
 const moderation = require("./commands/moderation");
 const community = require("./commands/community");
 const welcome = require("./commands/welcome");
+const serverManagement = require("./commands/server-management");
 const db = require("./lib/database");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
-for (const command of [...utility, ...moderation, ...community, ...welcome]) client.commands.set(command.data.name, command);
+for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement]) client.commands.set(command.data.name, command);
 const xpCooldown = new Map();
 
 client.once(Events.ClientReady, readyClient => {
