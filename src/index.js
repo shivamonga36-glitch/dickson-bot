@@ -84,7 +84,8 @@ client.on(Events.GuildMemberAdd, async member => {
     if (settings?.autorole_id) {
       const role = await member.guild.roles.fetch(settings.autorole_id).catch(() => null);
       const botMember = member.guild.members.me;
-      if (role && botMember && !role.managed && role.position < botMember.roles.highest.position) await member.roles.add(role, "Configured Dickson Bot autorole");
+      const unsafeRolePermissions = [PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];
+      if (role && botMember && role.id !== member.guild.id && !role.managed && !role.permissions.any(unsafeRolePermissions) && role.position < botMember.roles.highest.position) await member.roles.add(role, "Configured Dickson Bot autorole");
     }
     if (settings?.welcome_channel_id) {
       const channel = await member.guild.channels.fetch(settings.welcome_channel_id).catch(() => null);
@@ -179,7 +180,8 @@ client.on(Events.InteractionCreate, async interaction => {
         if (!settings?.verification_role_id) return interaction.reply({ content: "Verification is not configured yet. Please contact a server moderator.", ephemeral: true });
         const role = await interaction.guild.roles.fetch(settings.verification_role_id).catch(() => null);
         const member = await interaction.guild.members.fetch(interaction.user.id);
-        if (!role || role.id === interaction.guild.id || role.managed || role.position >= interaction.guild.members.me.roles.highest.position) return interaction.reply({ content: "The verification role is unavailable. Please contact a server moderator.", ephemeral: true });
+        const unsafeRolePermissions = [PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];
+        if (!role || role.id === interaction.guild.id || role.managed || role.permissions.any(unsafeRolePermissions) || role.position >= interaction.guild.members.me.roles.highest.position) return interaction.reply({ content: "The verification role is unavailable or has unsafe permissions. Please contact a server moderator.", ephemeral: true });
         if (member.roles.cache.has(role.id)) return interaction.reply({ content: "You are already verified.", ephemeral: true });
         await member.roles.add(role, "Member completed server verification");
         return interaction.reply({ content: "✅ You are verified and have received the member role.", ephemeral: true });
