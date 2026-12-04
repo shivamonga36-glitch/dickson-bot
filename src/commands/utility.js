@@ -18,9 +18,10 @@ module.exports = [
       const textCount = channels.filter(channel => [ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)).length;
       const voiceCount = channels.filter(channel => [ChannelType.GuildVoice, ChannelType.GuildStageVoice].includes(channel.type)).length;
       const categoryCount = channels.filter(channel => channel.type === ChannelType.GuildCategory).length;
-      const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("📊 " + guild.name + " · Server statistics")
-        .setThumbnail(guild.iconURL({ size: 256 }))
-        .addFields(
+      const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("📊 " + guild.name + " · Server statistics");
+      const icon = guild.iconURL({ size: 256 });
+      if (icon) embed.setThumbnail(icon);
+      embed.addFields(
           { name: "Members", value: String(guild.memberCount), inline: true },
           { name: "Roles", value: String(Math.max(0, guild.roles.cache.size - 1)), inline: true },
           { name: "Boosts", value: String(guild.premiumSubscriptionCount || 0), inline: true },
@@ -61,9 +62,10 @@ module.exports = [
       const guild = interaction.guild;
       const embed = new EmbedBuilder()
         .setColor(0x5865F2)
-        .setTitle(guild.name)
-        .setThumbnail(guild.iconURL({ size: 256 }))
-        .addFields(
+        .setTitle(guild.name);
+      const icon = guild.iconURL({ size: 256 });
+      if (icon) embed.setThumbnail(icon);
+      embed.addFields(
           { name: "Members", value: String(guild.memberCount), inline: true },
           { name: "Created", value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>`, inline: true },
           { name: "Owner", value: `<@${guild.ownerId}>`, inline: true },
