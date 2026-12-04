@@ -19,3 +19,27 @@ test("all slash command names are unique and serialize", () => {
     assert.ok(json.description.length > 0);
   }
 });
+
+test("security monitor counts events inside a rolling window and isolates actors", () => {
+  const SecurityMonitor = require("../src/lib/security-monitor");
+  const monitor = new SecurityMonitor({ windowMs: 10000, accountAgeMs: 7 * 86400000 });
+  assert.deepEqual(monitor.recordJoin("g1", 89000, 0), { count: 1, newAccounts: 1 });
+  assert.deepEqual(monitor.recordJoin("g1", 95000, 0), { count: 1, newAccounts: 1 });
+  assert.deepEqual(monitor.recordJoin("g1", 100000, 0), { count: 2, newAccounts: 2 });
+  assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 100000), { count: 1 });
+  assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 101000), { count: 2 });
+  assert.deepEqual(monitor.recordSensitiveAction("g1", "other", 101000), { count: 1 });
+  monitor.prune(112000);
+  assert.equal(monitor.joins.size, 0);
+  assert.equal(monitor.actions.size, 0);
+});
+test("security monitor bounds retained guild and actor state", () => {
+  const SecurityMonitor = require("../src/lib/security-monitor");
+  const monitor = new SecurityMonitor({ maxGuilds: 2, maxActors: 2 });
+  for (let i = 0; i < 4; i++) {
+    monitor.recordJoin("g" + i, 1000, 0);
+    monitor.recordSensitiveAction("g", "u" + i, 1000);
+  }
+  assert.ok(monitor.joins.size <= 2);
+  assert.ok(monitor.actions.size <= 2);
+});
