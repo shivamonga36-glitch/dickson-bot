@@ -144,6 +144,7 @@ module.exports = {
     return db.prepare("INSERT INTO giveaways (guild_id,channel_id,prize,host_id,winners,ends_at) VALUES (?,?,?,?,?,?)")
       .run(guildId, channelId, prize, hostId, winners, endsAt).lastInsertRowid;
   },
+  deleteGiveaway(id) { return db.prepare("DELETE FROM giveaways WHERE id=? AND status='active'").run(id).changes > 0; },
   setGiveawayMessage(id, messageId) { db.prepare("UPDATE giveaways SET message_id=? WHERE id=?").run(messageId, id); },
   getGiveaway(id) { return db.prepare("SELECT * FROM giveaways WHERE id=?").get(id) || null; },
   getActiveGiveaways() { return db.prepare("SELECT * FROM giveaways WHERE status='active' ORDER BY ends_at").all(); },
