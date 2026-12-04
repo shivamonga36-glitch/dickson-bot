@@ -16,6 +16,7 @@ test("legacy database schemas receive all new setting and stats columns", () => 
   db.setGoodbyeChannel("g1","goodbye");
   db.setVoiceHub("g1","voice");
   db.setVerificationRole("g1","verified");
+  db.setTicketSupportRole("g1","support");
   db.setAntiSpam("g1",true);
   db.setAntiRaid("g1",true);
   const settings=db.getSettings("g1");
@@ -23,6 +24,7 @@ test("legacy database schemas receive all new setting and stats columns", () => 
   assert.equal(settings.goodbye_channel_id,"goodbye");
   assert.equal(settings.voice_hub_channel_id,"voice");
   assert.equal(settings.verification_role_id,"verified");
+  assert.equal(settings.ticket_support_role_id,"support");
   assert.equal(settings.anti_spam_enabled,1);
   assert.equal(settings.anti_raid_enabled,1);
   assert.equal(db.claimWork("g1","u1",new Date().toISOString(),20).claimed,true);
