@@ -76,6 +76,7 @@ function startDashboard(client) {
         fetch("https://discord.com/api/v10/users/@me/guilds",{headers})
       ]);
       if(!userResponse.ok || !guildResponse.ok) throw new Error("Discord profile request failed.");
+      await new Promise((resolve,reject)=>req.session.regenerate(error=>error?reject(error):resolve()));
       req.session.user=await userResponse.json();
       req.session.guilds=(await guildResponse.json()).filter(canManage).map(g=>({id:g.id,name:g.name,icon:g.icon,permissions:g.permissions}));
       req.session.csrf=crypto.randomBytes(24).toString("hex");
