@@ -82,13 +82,22 @@ client.on(Events.GuildMemberAdd, async member => {
     const settings = db.getSettings(member.guild.id);
     if (settings?.anti_raid_enabled) {
       const now = Date.now();
-      const recent = (raidJoins.get(member.guild.id) || []).filter(timestamp => now - timestamp <= 10000);
-      recent.push(now);
+      const recent = (raidJoins.get(member.guild.id) || []).filter(join => now - join.at <= 10000);
+      recent.push({ at: now, accountCreatedAt: member.user.createdTimestamp });
       raidJoins.set(member.guild.id, recent);
+      const newAccounts = recent.filter(join => now - join.accountCreatedAt <= 7 * 24 * 60 * 60 * 1000).length;
       if (recent.length >= 8 && now - (raidAlertCooldown.get(member.guild.id) || 0) > 60000) {
         raidAlertCooldown.set(member.guild.id, now);
         const logChannel = settings.mod_log_channel_id ? await member.guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
-        if (logChannel?.isTextBased()) await logChannel.send({ content: "🚨 **Possible raid detected:** " + recent.length + " members joined within 10 seconds. Review recent joins and enable your server verification process if needed.", allowedMentions: { parse: [] } }).catch(() => {});
+        if (logChannel?.isTextBased()) await logChannel.send({
+          content: "🚨 **Possible raid detected:** " + recent.length + " members joined within 10 seconds; " + newAccounts + " joined from accounts created within the last 7 days. Review the join list and consider enabling stricter verification.",
+          allowedMentions: { parse: [] }
+        }).catch(() => {});
+      }
+      if (raidJoins.size > 2000) {
+        for (const [guildId, joins] of raidJoins) {
+          if (!joins.length || now - joins[joins.length - 1].at > 60000) raidJoins.delete(guildId);
+        }
       }
     }
     if (settings?.autorole_id) {
@@ -108,7 +117,14 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
   try {
     const settings = db.getSettings(guild.id);
     if (!settings?.anti_nuke_enabled) return;
-    const destructive = [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick, AuditLogEvent.ChannelDelete, AuditLogEvent.RoleDelete, AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookDelete, AuditLogEvent.BotAdd];
+    const destructive = [
+      AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick, AuditLogEvent.MemberPrune,
+      AuditLogEvent.MemberRoleUpdate, AuditLogEvent.ChannelCreate, AuditLogEvent.ChannelUpdate,
+      AuditLogEvent.ChannelDelete, AuditLogEvent.RoleCreate, AuditLogEvent.RoleUpdate,
+      AuditLogEvent.RoleDelete, AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate,
+      AuditLogEvent.WebhookDelete, AuditLogEvent.BotAdd, AuditLogEvent.EmojiDelete,
+      AuditLogEvent.StickerDelete, AuditLogEvent.GuildUpdate
+    ];
     if (!destructive.includes(entry.action) || !entry.executorId || entry.executorId === client.user.id) return;
     const key = guild.id + ":" + entry.executorId;
     const now = Date.now();
@@ -118,7 +134,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     if (recent.length >= 3 && now - (nukeAlertCooldown.get(key) || 0) > 60000) {
       nukeAlertCooldown.set(key, now);
       const channel = settings.mod_log_channel_id ? await guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
-      if (channel?.isTextBased()) await channel.send({ content: "🚨 **Possible anti-nuke incident:** <@" + entry.executorId + "> performed " + recent.length + " destructive server actions within 10 seconds. Review the audit log immediately.", allowedMentions: { parse: [] } });
+      if (channel?.isTextBased()) await channel.send({ content: "🚨 **Possible anti-nuke incident:** <@" + entry.executorId + "> performed " + recent.length + " sensitive server actions within 10 seconds. Review the audit log immediately.", allowedMentions: { parse: [] } });
     }
   } catch (error) { console.error("Anti-nuke audit monitor failed:", error); }
 });
