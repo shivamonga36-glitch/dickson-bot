@@ -9,6 +9,9 @@ module.exports = [{
     const now=Date.now(), previous=cooldowns.get(i.user.id)||0;
     if(now-previous<15000)return i.reply({content:"Please wait "+Math.ceil((15000-(now-previous))/1000)+" seconds before asking another AI question.",ephemeral:true});
     cooldowns.set(i.user.id,now);
+    if(cooldowns.size>5000) {
+      for(const [userId,timestamp] of cooldowns) if(now-timestamp>60000) cooldowns.delete(userId);
+    }
     await i.deferReply({ephemeral:true});
     const question=i.options.getString("question",true);
     try {
@@ -21,7 +24,7 @@ module.exports = [{
           {role:"user",content:question}
         ]})
       });
-      if(!response.ok){const detail=await response.text();console.error("AI API returned "+response.status+": "+detail.slice(0,500));return i.editReply({content:"The AI service is temporarily unavailable. Please try again later."});}
+      if(!response.ok){console.error("AI API returned HTTP "+response.status+".");return i.editReply({content:"The AI service is temporarily unavailable. Please try again later."});}
       const data=await response.json();
       const answer=data.choices?.[0]?.message?.content?.trim();
       if(!answer)return i.editReply({content:"The AI service returned an empty answer. Please try again."});
