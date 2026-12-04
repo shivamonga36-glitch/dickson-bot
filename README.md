@@ -57,4 +57,4 @@ Enable the **Server Members Intent** in the Discord Developer Portal for autorol
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
-Music playback, advanced anti-raid safeguards, a web dashboard, and optional AI features are not implemented yet. Native Discord AutoMod, voice tools, giveaways, custom replies, and economy features are included.
+Music playback, advanced anti-raid safeguards, and a web dashboard are not implemented yet. Native Discord AutoMod, voice tools, giveaways, custom replies, economy features, and an optional AI question command are included. Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` to enable `/ask`.
