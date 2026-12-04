@@ -18,10 +18,21 @@ test("all slash command names are unique and serialize", () => {
   const commands = modules.flat();
   const names = commands.map(command => command.data.toJSON().name);
   assert.equal(new Set(names).size, names.length, "duplicate slash command name found");
+  assert.ok(names.length <= 100, "Discord application command limit exceeded");
+  const validateOptions = options => {
+    assert.ok(options.length <= 25, "a command has more than 25 options");
+    for (const option of options) {
+      assert.match(option.name, /^[a-z0-9_-]{1,32}$/);
+      assert.ok(option.description.length > 0 && option.description.length <= 100);
+      assert.ok((option.choices || []).length <= 25);
+      if (option.options) validateOptions(option.options);
+    }
+  };
   for (const command of commands) {
     const json = command.data.toJSON();
     assert.match(json.name, /^[a-z0-9_-]{1,32}$/);
-    assert.ok(json.description.length > 0);
+    assert.ok(json.description.length > 0 && json.description.length <= 100);
+    validateOptions(json.options || []);
   }
 });
 
