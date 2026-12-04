@@ -21,12 +21,16 @@ test("coin transfers are atomic and reject insufficient funds", () => {
   assert.equal(db.getMemberStats("g1", "u2").coins, 30);
   assert.deepEqual(db.transferCoins("g1", "u2", "u1", 999), { ok: false, reason: "funds" });
   assert.deepEqual(db.transferCoins("g1", "u1", "u1", 1), { ok: false, reason: "self" });
+  assert.deepEqual(db.transferCoins("g1", "u1", "u2", -10), { ok: false, reason: "amount" });
+  assert.deepEqual(db.transferCoins("g1", "u1", "u2", 1.5), { ok: false, reason: "amount" });
 });
 test("inventory purchases deduct coins and increment quantity", () => {
   assert.equal(db.buyInventoryItem("g1", "u1", "bronze_badge", 50), true);
   assert.equal(db.buyInventoryItem("g1", "u1", "bronze_badge", 50), true);
   assert.deepEqual(db.getInventory("g1", "u1"), [{ item_key: "bronze_badge", quantity: 2 }]);
   assert.equal(db.buyInventoryItem("g1", "u1", "gold_badge", 999999), false);
+  assert.equal(db.buyInventoryItem("g1", "u1", "free_coins", -100), false);
+  assert.equal(db.buyInventoryItem("g1", "u1", "../invalid", 0), false);
 });
 test("failed reminders are retried and eventually removed", () => {
   const id = db.createReminder("g1", "missing-channel", "u1", "Test reminder", Date.now()-1000);
