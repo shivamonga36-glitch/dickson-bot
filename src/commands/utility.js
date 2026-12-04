@@ -13,7 +13,7 @@ module.exports = [
     data: new SlashCommandBuilder().setName("serverstats").setDescription("Show detailed channel, role, and boost statistics."),
     async execute(interaction) {
       const guild = interaction.guild;
-      await Promise.all([guild.channels.fetch().catch(() => {}), guild.roles.fetch().catch(() => {})]);
+      await Promise.all([guild.channels.fetch().catch(() => {}), guild.roles.fetch().catch(() => {}), guild.emojis.fetch().catch(() => {}), guild.stickers.fetch().catch(() => {})]);
       const channels = [...guild.channels.cache.values()];
       const textCount = channels.filter(channel => [ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)).length;
       const voiceCount = channels.filter(channel => [ChannelType.GuildVoice, ChannelType.GuildStageVoice].includes(channel.type)).length;
