@@ -8,6 +8,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/warn` and `/warnings` with persistent SQLite records
 - `/timeout`, `/kick`, and `/ban`
 - `/purge` for recent messages
+- Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
 
 ### Community and economy
 - XP earned from server messages with a per-member cooldown
@@ -18,6 +19,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/setwelcome` for join messages
 - `/setautorole` for new-member roles
 - `/announce`, `/slowmode`, `/lock`, and `/unlock`
+- `/setmodlog` to choose the moderation log channel
 
 ### Utilities
 - `/ping`, `/serverinfo`, `/userinfo`, and `/poll`
@@ -45,4 +47,4 @@ Enable the **Server Members Intent** in the Discord Developer Portal for autorol
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
-Tickets, giveaways, advanced automod and anti-raid safeguards, moderation logs, custom commands, voice tools, music, games, a web dashboard, and optional AI features are not implemented yet.
+Tickets, giveaways, advanced automod and anti-raid safeguards, richer moderation logs, custom commands, voice tools, music, games, a web dashboard, and optional AI features are not implemented yet.
