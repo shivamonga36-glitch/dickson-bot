@@ -45,4 +45,18 @@ module.exports = [
     }
   }
 
+  ,
+  {
+    data: new SlashCommandBuilder()
+      .setName("antinuke")
+      .setDescription("Enable or disable destructive-action audit alerts.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addBooleanOption(option => option.setName("enabled").setDescription("Whether anti-nuke alerts should be enabled").setRequired(true)),
+    async execute(interaction) {
+      const enabled=interaction.options.getBoolean("enabled",true);
+      db.setAntiNuke(interaction.guildId,enabled);
+      await interaction.reply({content:enabled?"Anti-nuke alerts are enabled. I will alert moderators when one account performs several destructive actions quickly.":"Anti-nuke alerts are disabled.",ephemeral:true});
+    }
+  }
+
 ];
