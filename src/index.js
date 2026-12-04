@@ -8,11 +8,13 @@ const serverManagement = require("./commands/server-management");
 const settingsCommands = require("./commands/settings");
 const ticketCommands = require("./commands/tickets");
 const reminderCommands = require("./commands/reminders");
+const customReplyCommands = require("./commands/custom-replies");
+const giveawayModule = require("./commands/giveaways");
 const db = require("./lib/database");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
-for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands, ...reminderCommands]) client.commands.set(command.data.name, command);
+for (const command of [...utility, ...moderation, ...community, ...welcome, ...serverManagement, ...settingsCommands, ...ticketCommands, ...reminderCommands, ...customReplyCommands, ...giveawayModule.commands]) client.commands.set(command.data.name, command);
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
@@ -26,8 +28,8 @@ client.once(Events.ClientReady, readyClient => {
     if (reminderCheckRunning) return;
     reminderCheckRunning = true;
     try {
-      const due = db.getDueReminders(Date.now());
-      for (const reminder of due) {
+      const due = db.getDueReminders(Date.now());\n      const dueGiveaways = db.getDueGiveaways(Date.now());
+      for (const giveaway of dueGiveaways) {\n        await giveawayModule.finishGiveaway(client, giveaway).catch(error => console.error("Giveaway finalization failed:", error));\n      }\n      for (const reminder of due) {
         try {
           const channel = await client.channels.fetch(reminder.channel_id).catch(() => null);
           if (channel && channel.isTextBased()) {
