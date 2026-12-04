@@ -228,7 +228,9 @@ module.exports = {
   claimWork(guildId, userId, now, reward) {
     ensureMember.run(guildId, userId);
     const member = getMember.get(guildId, userId);
-    const remaining = member.last_work ? 3600000 - (Date.now() - new Date(member.last_work).getTime()) : 0;
+    const nowMs = new Date(now).getTime();
+    if (!Number.isFinite(nowMs)) throw new TypeError("Invalid work reward timestamp");
+    const remaining = member.last_work ? 3600000 - (nowMs - new Date(member.last_work).getTime()) : 0;
     if (remaining > 0) return { claimed: false, remaining };
     db.prepare("UPDATE member_stats SET coins=coins+?,last_work=? WHERE guild_id=? AND user_id=?").run(reward, now, guildId, userId);
     return { claimed: true, reward, balance: member.coins + reward };
@@ -269,8 +271,10 @@ module.exports = {
   claimDaily(guildId, userId, now, reward) {
     ensureMember.run(guildId, userId);
     const previous = getMember.get(guildId, userId);
+    const nowMs = new Date(now).getTime();
+    if (!Number.isFinite(nowMs)) throw new TypeError("Invalid daily reward timestamp");
     if (previous.last_daily) {
-      const remaining = 86400000 - (Date.now() - new Date(previous.last_daily).getTime());
+      const remaining = 86400000 - (nowMs - new Date(previous.last_daily).getTime());
       if (remaining > 0) return { claimed: false, remaining };
     }
     db.prepare("UPDATE member_stats SET coins=coins+?,last_daily=? WHERE guild_id=? AND user_id=?")
