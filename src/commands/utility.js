@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 
 module.exports = [
   {
@@ -181,6 +181,42 @@ module.exports = [
       const embed=new EmbedBuilder().setColor(parseInt(normalized,16)).setTitle(title).setDescription(description).setFooter({text:"Posted by "+i.user.tag}).setTimestamp();
       await channel.send({embeds:[embed],allowedMentions:{parse:[]}});
       await i.reply({content:"Custom embed posted in "+channel+".",ephemeral:true});
+    }
+  }
+
+  ,
+  {
+    data: new SlashCommandBuilder().setName("joke").setDescription("Tell a clean, family-friendly joke."),
+    async execute(i) {
+      const jokes=[
+        "Why did the computer go to the doctor? It had a virus.",
+        "Why was the math book sad? It had too many problems.",
+        "What do you call a sleeping dinosaur? A dino-snore.",
+        "Why did the developer go broke? They used up all their cache.",
+        "What do clouds wear under their clothes? Thunderwear.",
+        "Why did the bicycle fall over? It was two-tired.",
+        "What do you call cheese that is not yours? Nacho cheese.",
+        "Why was the JavaScript developer calm? They knew how to handle promises."
+      ];
+      await i.reply({content:"😄 "+jokes[Math.floor(Math.random()*jokes.length)]});
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("quiz").setDescription("Play a quick multiple-choice trivia question."),
+    async execute(i) {
+      const questions=[
+        {q:"Which planet is known as the Red Planet?",a:["Venus","Mars","Jupiter","Mercury"],correct:1},
+        {q:"What is the largest ocean on Earth?",a:["Atlantic","Indian","Pacific","Arctic"],correct:2},
+        {q:"How many sides does a hexagon have?",a:["Five","Six","Seven","Eight"],correct:1},
+        {q:"Which gas do plants absorb from the atmosphere?",a:["Oxygen","Nitrogen","Carbon dioxide","Helium"],correct:2},
+        {q:"What is the capital city of Japan?",a:["Kyoto","Tokyo","Osaka","Sapporo"],correct:1},
+        {q:"Which animal is the largest mammal?",a:["African elephant","Blue whale","Giraffe","Polar bear"],correct:1},
+        {q:"How many bits are in one byte?",a:["4","8","16","32"],correct:1},
+        {q:"Which instrument measures temperature?",a:["Barometer","Thermometer","Hygrometer","Compass"],correct:1}
+      ];
+      const question=questions[Math.floor(Math.random()*questions.length)];
+      const row=new ActionRowBuilder().addComponents(question.a.map((answer,index)=>new ButtonBuilder().setCustomId("dickson:quiz:"+question.correct+":"+index).setLabel(answer).setStyle(ButtonStyle.Secondary)));
+      await i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("🧠 Quick Quiz").setDescription(question.q)],components:[row]});
     }
   }
 
