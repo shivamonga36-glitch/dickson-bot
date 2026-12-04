@@ -163,4 +163,25 @@ module.exports = [
     }
   }
 
+  ,
+  {
+    data: new SlashCommandBuilder().setName("embed").setDescription("Create a custom embed announcement.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+      .addStringOption(o=>o.setName("title").setDescription("Embed title").setMaxLength(256).setRequired(true))
+      .addStringOption(o=>o.setName("description").setDescription("Embed description").setMaxLength(3500).setRequired(true))
+      .addStringOption(o=>o.setName("color").setDescription("Hex color such as #5865F2").setMaxLength(7))
+      .addChannelOption(o=>o.setName("channel").setDescription("Destination text channel")),
+    async execute(i) {
+      const title=i.options.getString("title",true), description=i.options.getString("description",true);
+      const colorText=i.options.getString("color")||"5865F2";
+      const normalized=colorText.replace(/^#/,"");
+      if(!/^[0-9a-fA-F]{6}$/.test(normalized))return i.reply({content:"Enter a valid six-digit hex color, such as #5865F2.",ephemeral:true});
+      const channel=i.options.getChannel("channel")||i.channel;
+      if(!channel.isTextBased()||!channel.guild)return i.reply({content:"Choose a server text channel.",ephemeral:true});
+      const embed=new EmbedBuilder().setColor(parseInt(normalized,16)).setTitle(title).setDescription(description).setFooter({text:"Posted by "+i.user.tag}).setTimestamp();
+      await channel.send({embeds:[embed],allowedMentions:{parse:[]}});
+      await i.reply({content:"Custom embed posted in "+channel+".",ephemeral:true});
+    }
+  }
+
 ];
