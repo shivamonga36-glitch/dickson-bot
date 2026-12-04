@@ -182,13 +182,16 @@ client.on(Events.InteractionCreate, async interaction => {
           if (existingChannel) return interaction.editReply({ content: "You already have an open ticket: " + existingChannel });
         }
         const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 16) || "member";
+        const ticketSettings = db.getSettings(interaction.guildId);
+        const overwrites = [
+          { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] },
+          { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] }
+        ];
+        if (ticketSettings?.ticket_support_role_id) overwrites.push({ id: ticketSettings.ticket_support_role_id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] });
         const ticketChannel = await interaction.guild.channels.create({
           name: "ticket-" + safeName, type: ChannelType.GuildText, topic: "Dickson Bot support ticket for " + interaction.user.id,
-          permissionOverwrites: [
-            { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-            { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] },
-            { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] }
-          ], reason: "Support ticket opened by " + interaction.user.tag
+          permissionOverwrites: overwrites, reason: "Support ticket opened by " + interaction.user.tag
         });
         try { db.createTicket(interaction.guildId, ticketChannel.id, interaction.user.id); }
         catch (error) { await ticketChannel.delete("Ticket database registration failed").catch(() => {}); throw error; }
@@ -200,7 +203,9 @@ client.on(Events.InteractionCreate, async interaction => {
         const ticket = db.getTicket(interaction.channelId);
         if (!ticket || ticket.status !== "open") return interaction.reply({ content: "This ticket is already closed or is not registered.", ephemeral: true });
         const isOwner = ticket.owner_id === interaction.user.id;
-        const isStaff = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
+        const settings = db.getSettings(interaction.guildId);
+        const actor = await interaction.guild.members.fetch(interaction.user.id);
+        const isStaff = actor.permissions.has(PermissionFlagsBits.Administrator) || Boolean(settings?.ticket_support_role_id && actor.roles.cache.has(settings.ticket_support_role_id));
         if (!isOwner && !isStaff) return interaction.reply({ content: "Only the ticket owner or a channel manager can close this ticket.", ephemeral: true });
         await interaction.channel.permissionOverwrites.edit(ticket.owner_id, { SendMessages: false }, "Ticket closed");
         if (!db.closeTicket(interaction.channelId)) return interaction.reply({ content: "This ticket has already been closed.", ephemeral: true });
