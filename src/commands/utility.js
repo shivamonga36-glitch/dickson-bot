@@ -151,7 +151,7 @@ module.exports = [
       const groups={
         moderation:["warn","warnings","clearwarnings","role-add","role-remove","timeout","kick","ban","unban","purge","setmodlog","antispam","antiraid","antinuke","automod"],
         server:["setwelcome","setgoodbye","setautorole","setverification","verificationpanel","announce","slowmode","lock","unlock","ticketpanel","setticketrole","remindme","giveaway","custom-add","custom-remove","custom-list","custom"],
-        community:["level","leaderboard","daily","balance","work","pay","shop","buy","inventory"],
+        community:["level","leaderboard","coinleaderboard","daily","balance","work","pay","shop","buy","inventory"],
         utility:["ping","serverinfo","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","embed","help","ask"],
         voice:["setvoicehub","voice-mute","voice-deafen","voice-move","voice-disconnect"]
       };
