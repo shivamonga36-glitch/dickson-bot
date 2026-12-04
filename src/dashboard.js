@@ -104,7 +104,8 @@ function startDashboard(client) {
       '<label>Goodbye channel</label><select name="goodbye_channel_id">' + channelOptions(guild.channels.cache,settings.goodbye_channel_id,textTypes) + '</select>' +
       '<label>Moderation log channel</label><select name="mod_log_channel_id">' + channelOptions(guild.channels.cache,settings.mod_log_channel_id,textTypes) + '</select>' +
       '<label>Join-to-create voice hub</label><select name="voice_hub_channel_id">' + channelOptions(guild.channels.cache,settings.voice_hub_channel_id,voiceTypes) + '</select>' +
-      '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label><p><button type="submit">Save settings</button></p></form></section>';
+      '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label>' +
+      '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label><p><button type="submit">Save settings</button></p></form></section>';
     res.send(page(guild.name,'<p><a href="/">← Back to servers</a></p>' + form,req.session.user));
   });
   app.post("/dashboard/:guildId/settings",async(req,res)=>{
@@ -124,6 +125,7 @@ function startDashboard(client) {
       setChannel("mod_log_channel_id",textTypes,(g,id)=>db.setModLogChannel(g,id));
       setChannel("voice_hub_channel_id",voiceTypes,(g,id)=>db.setVoiceHub(g,id));
       db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
+      db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
       res.redirect("/dashboard/"+encodeURIComponent(guild.id));
     } catch(error) { res.status(400).send(escapeHtml(error.message)); }
   });
