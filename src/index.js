@@ -248,7 +248,13 @@ client.on(Events.InteractionCreate, async interaction => {
         try { db.createTicket(interaction.guildId, ticketChannel.id, interaction.user.id); }
         catch (error) { await ticketChannel.delete("Ticket database registration failed").catch(() => {}); throw error; }
         const closeRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("dickson:ticket:close").setLabel("Close ticket").setStyle(ButtonStyle.Danger).setEmoji("🔒"));
-        await ticketChannel.send({ content: "<@" + interaction.user.id + ">", embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle("Support ticket opened").setDescription("Tell the support team what you need help with. Do not share passwords or private account credentials.")], components: [closeRow], allowedMentions: { users: [interaction.user.id] } });
+        try {
+          await ticketChannel.send({ content: "<@" + interaction.user.id + ">", embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle("Support ticket opened").setDescription("Tell the support team what you need help with. Do not share passwords or private account credentials.")], components: [closeRow], allowedMentions: { users: [interaction.user.id] } });
+        } catch (error) {
+          db.closeTicket(ticketChannel.id);
+          await ticketChannel.delete("Ticket welcome message could not be delivered").catch(() => {});
+          throw error;
+        }
         return interaction.editReply({ content: "Your private ticket is ready: " + ticketChannel });
       }
       if (interaction.customId === "dickson:ticket:close") {
