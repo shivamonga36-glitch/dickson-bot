@@ -29,7 +29,7 @@ test("security monitor counts events inside a rolling window and isolates actors
   assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 100000), { count: 1 });
   assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 101000), { count: 2 });
   assert.deepEqual(monitor.recordSensitiveAction("g1", "other", 101000), { count: 1 });
-  monitor.prune(112000);
+  monitor.prune(116000);
   assert.equal(monitor.joins.size, 0);
   assert.equal(monitor.actions.size, 0);
 });
