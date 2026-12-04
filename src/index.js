@@ -158,7 +158,7 @@ client.on(Events.InteractionCreate, async interaction => {
         if (!settings?.verification_role_id) return interaction.reply({ content: "Verification is not configured yet. Please contact a server moderator.", ephemeral: true });
         const role = await interaction.guild.roles.fetch(settings.verification_role_id).catch(() => null);
         const member = await interaction.guild.members.fetch(interaction.user.id);
-        if (!role || role.managed || role.position >= interaction.guild.members.me.roles.highest.position) return interaction.reply({ content: "The verification role is unavailable. Please contact a server moderator.", ephemeral: true });
+        if (!role || role.id === interaction.guild.id || role.managed || role.position >= interaction.guild.members.me.roles.highest.position) return interaction.reply({ content: "The verification role is unavailable. Please contact a server moderator.", ephemeral: true });
         if (member.roles.cache.has(role.id)) return interaction.reply({ content: "You are already verified.", ephemeral: true });
         await member.roles.add(role, "Member completed server verification");
         return interaction.reply({ content: "✅ You are verified and have received the member role.", ephemeral: true });
