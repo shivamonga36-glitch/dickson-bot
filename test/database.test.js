@@ -28,6 +28,16 @@ test("inventory purchases deduct coins and increment quantity", () => {
   assert.deepEqual(db.getInventory("g1", "u1"), [{ item_key: "bronze_badge", quantity: 2 }]);
   assert.equal(db.buyInventoryItem("g1", "u1", "gold_badge", 999999), false);
 });
+test("failed reminders are retried and eventually removed", () => {
+  const id = db.createReminder("g1", "missing-channel", "u1", "Test reminder", Date.now()-1000);
+  assert.equal(db.failReminder(id), false);
+  assert.equal(db.failReminder(id), false);
+  assert.equal(db.failReminder(id), false);
+  assert.equal(db.failReminder(id), false);
+  assert.equal(db.failReminder(id), true);
+  assert.equal(db.getDueReminders(Date.now()).some(reminder => reminder.id === id), false);
+});
+
 test("giveaway entries are unique and completion is one-way", () => {
   const id = db.createGiveaway("g1", "c1", "Test prize", "host", 1, Date.now()+10000);
   assert.equal(db.enterGiveaway(id, "u1"), true);
