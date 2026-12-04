@@ -27,6 +27,7 @@ db.exec(`
     goodbye_channel_id TEXT,
     voice_hub_channel_id TEXT,
     verification_role_id TEXT,
+    ticket_support_role_id TEXT,
     autorole_id TEXT,
     mod_log_channel_id TEXT,
     anti_spam_enabled INTEGER NOT NULL DEFAULT 0,
@@ -77,7 +78,8 @@ for (const [name, definition] of [
   ["goodbye_channel_id", "TEXT"],
   ["voice_hub_channel_id", "TEXT"],
   ["anti_raid_enabled", "INTEGER NOT NULL DEFAULT 0"],
-  ["verification_role_id", "TEXT"]
+  ["verification_role_id", "TEXT"],
+  ["ticket_support_role_id", "TEXT"]
 ]) {
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
@@ -145,6 +147,9 @@ module.exports = {
   setWelcomeChannel(guildId, channelId) {
     db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id")
       .run(guildId, channelId);
+  },
+  setTicketSupportRole(guildId, roleId) {
+    db.prepare("INSERT INTO guild_settings (guild_id,ticket_support_role_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET ticket_support_role_id=excluded.ticket_support_role_id").run(guildId, roleId);
   },
   setVerificationRole(guildId, roleId) {
     db.prepare("INSERT INTO guild_settings (guild_id,verification_role_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET verification_role_id=excluded.verification_role_id").run(guildId, roleId);
