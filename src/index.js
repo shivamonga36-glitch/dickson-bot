@@ -23,6 +23,8 @@ for (const command of [...utility, ...moderation, ...community, ...welcome, ...s
 const xpCooldown = new Map();
 const spamHistory = new Map();
 const spamTimeouts = new Map();
+const raidJoins = new Map();
+const raidAlertCooldown = new Map();
 let schedulerTimer = null;
 let schedulerRunning = false;
 let dashboardServer = null;
@@ -65,6 +67,17 @@ client.once(Events.ClientReady, async readyClient => {
 client.on(Events.GuildMemberAdd, async member => {
   try {
     const settings = db.getSettings(member.guild.id);
+    if (settings?.anti_raid_enabled) {
+      const now = Date.now();
+      const recent = (raidJoins.get(member.guild.id) || []).filter(timestamp => now - timestamp <= 10000);
+      recent.push(now);
+      raidJoins.set(member.guild.id, recent);
+      if (recent.length >= 8 && now - (raidAlertCooldown.get(member.guild.id) || 0) > 60000) {
+        raidAlertCooldown.set(member.guild.id, now);
+        const logChannel = settings.mod_log_channel_id ? await member.guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
+        if (logChannel?.isTextBased()) await logChannel.send({ content: "🚨 **Possible raid detected:** " + recent.length + " members joined within 10 seconds. Review recent joins and enable your server verification process if needed.", allowedMentions: { parse: [] } }).catch(() => {});
+      }
+    }
     if (settings?.autorole_id) {
       const role = await member.guild.roles.fetch(settings.autorole_id).catch(() => null);
       const botMember = member.guild.members.me;
