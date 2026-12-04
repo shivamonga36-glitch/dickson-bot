@@ -1,0 +1,30 @@
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require("discord.js");
+const db = require("../lib/database");
+module.exports = [
+  { data: new SlashCommandBuilder().setName("setvoicehub").setDescription("Set the join-to-create voice channel.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addChannelOption(o=>o.setName("channel").setDescription("Voice channel members will join to create rooms").addChannelTypes(ChannelType.GuildVoice).setRequired(true)),
+    async execute(i) { const channel=i.options.getChannel("channel",true); db.setVoiceHub(i.guildId,channel.id); await i.reply({content:"Join-to-create is enabled for "+channel+".",ephemeral:true}); }
+  },
+  { data: new SlashCommandBuilder().setName("voice-mute").setDescription("Server-mute a member in voice chat.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.MuteMembers)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true)),
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(!member.moderatable)return i.reply({content:"I cannot moderate that member. Check role hierarchy.",ephemeral:true}); await member.voice.setMute(true,"Voice mute by "+i.user.tag); await i.reply({content:"🔇 Server-muted **"+user.tag+"**."}); }
+  },
+  { data: new SlashCommandBuilder().setName("voice-deafen").setDescription("Server-deafen a member in voice chat.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.DeafenMembers)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true)),
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in a voice channel.",ephemeral:true}); if(!member.moderatable)return i.reply({content:"I cannot moderate that member. Check role hierarchy.",ephemeral:true}); await member.voice.setDeaf(true,"Voice deafen by "+i.user.tag); await i.reply({content:"🔕 Server-deafened **"+user.tag+"**."}); }
+  },
+  { data: new SlashCommandBuilder().setName("voice-move").setDescription("Move a member to another voice channel.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.MoveMembers)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true))
+      .addChannelOption(o=>o.setName("channel").setDescription("Destination voice channel").addChannelTypes(ChannelType.GuildVoice,ChannelType.GuildStageVoice).setRequired(true)),
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null), channel=i.options.getChannel("channel",true); if(!member?.voice.channel)return i.reply({content:"That member is not in voice chat.",ephemeral:true}); await member.voice.setChannel(channel,"Moved by "+i.user.tag); await i.reply({content:"Moved **"+user.tag+"** to "+channel+"."}); }
+  },
+  { data: new SlashCommandBuilder().setName("voice-disconnect").setDescription("Disconnect a member from voice chat.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.MoveMembers)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true)),
+    async execute(i) { const user=i.options.getUser("user",true), member=await i.guild.members.fetch(user.id).catch(()=>null); if(!member?.voice.channel)return i.reply({content:"That member is not in voice chat.",ephemeral:true}); await member.voice.disconnect("Disconnected by "+i.user.tag); await i.reply({content:"Disconnected **"+user.tag+"** from voice chat."}); }
+  }
+];
