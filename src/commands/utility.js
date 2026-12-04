@@ -146,14 +146,15 @@ module.exports = [
   {
     data: new SlashCommandBuilder().setName("help").setDescription("Show Dickson Bot commands and feature groups.")
       .addStringOption(o=>o.setName("category").setDescription("Optional command group")
-        .addChoices({name:"Moderation",value:"moderation"},{name:"Server tools",value:"server"},{name:"Community & economy",value:"community"},{name:"Utilities",value:"utility"},{name:"Voice",value:"voice"})),
+        .addChoices({name:"Moderation",value:"moderation"},{name:"Server tools",value:"server"},{name:"Community & economy",value:"community"},{name:"Utilities",value:"utility"},{name:"Voice",value:"voice"},{name:"Music",value:"music"})),
     async execute(i) {
       const groups={
         moderation:["warn","warnings","clearwarnings","role-add","role-remove","timeout","kick","ban","unban","purge","setmodlog","antispam","antiraid","antinuke","automod"],
         server:["setwelcome","setgoodbye","setautorole","setverification","verificationpanel","announce","slowmode","lock","unlock","ticketpanel","setticketrole","remindme","giveaway","custom-add","custom-remove","custom-list","custom"],
         community:["level","leaderboard","coinleaderboard","daily","balance","work","pay","shop","buy","inventory"],
         utility:["ping","serverinfo","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","embed","joke","quiz","help","ask"],
-        voice:["setvoicehub","voice-mute","voice-deafen","voice-move","voice-disconnect"]
+        voice:["setvoicehub","voice-mute","voice-deafen","voice-move","voice-disconnect"],
+        music:["play","music-library","skip","pause","resume","queue","stop"]
       };
       const selected=i.options.getString("category");
       const keys=selected?[selected]:Object.keys(groups);
