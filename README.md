@@ -17,6 +17,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 
 ### Server tools
 - `/setwelcome` for join messages
+- `/setgoodbye` for departure messages
 - `/setautorole` for new-member roles
 - `/announce`, `/slowmode`, `/lock`, and `/unlock`
 - `/setmodlog` to choose the moderation log channel
@@ -24,6 +25,8 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 ### Utilities
 - `/ping`, `/serverinfo`, `/userinfo`, and `/poll`
 - `/remindme` with persistent scheduled delivery
+- `/giveaway start`, `/giveaway end`, and `/giveaway reroll` with persistent entries and scheduled endings
+- `/custom-add`, `/custom-remove`, `/custom-list`, and `/custom` for server-defined slash replies
 - `/coinflip`, `/roll`, `/8ball`, and `/rps`
 
 ## Requirements
@@ -49,4 +52,4 @@ Enable the **Server Members Intent** in the Discord Developer Portal for autorol
 Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
 
 ## Planned
-Giveaways, advanced automod and anti-raid safeguards, richer moderation logs, custom commands, voice tools, music, a web dashboard, and optional AI features are not implemented yet.
+Advanced automod and anti-raid safeguards, voice tools, music, a web dashboard, and optional AI features are not implemented yet. The giveaway and custom-reply modules are now included.
