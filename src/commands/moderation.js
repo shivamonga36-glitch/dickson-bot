@@ -126,6 +126,46 @@ const commands = [
     }
   }
 
+  ,
+  {
+    data: new SlashCommandBuilder().setName("role-add").setDescription("Give a role to a server member.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true))
+      .addRoleOption(o=>o.setName("role").setDescription("Role to add").setRequired(true)),
+    async execute(i) {
+      const user=i.options.getUser("user",true), role=i.options.getRole("role",true);
+      const member=await i.guild.members.fetch(user.id).catch(()=>null), actor=await i.guild.members.fetch(i.user.id);
+      const bot=i.guild.members.me;
+      if(!member)return i.reply({content:"That member is not in this server.",ephemeral:true});
+      if(role.id===i.guild.id||role.managed||role.position>=bot.roles.highest.position)return i.reply({content:"I cannot assign that role. Check that it is a normal role below my bot role.",ephemeral:true});
+      if(i.user.id!==i.guild.ownerId && (actor.roles.highest.comparePositionTo(role)<=0 || member.roles.highest.comparePositionTo(actor.roles.highest)>=0))return i.reply({content:"You cannot manage that role or member because of role hierarchy.",ephemeral:true});
+      if(!member.manageable)return i.reply({content:"I cannot manage that member because of role hierarchy.",ephemeral:true});
+      if(member.roles.cache.has(role.id))return i.reply({content:"That member already has this role.",ephemeral:true});
+      await member.roles.add(role,"Role added by "+i.user.tag);
+      await logModeration(i,"Role added",user.tag,"Added role "+role.name);
+      await i.reply({content:"Added "+role+" to **"+user.tag+"**."});
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("role-remove").setDescription("Remove a role from a server member.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+      .addUserOption(o=>o.setName("user").setDescription("Member").setRequired(true))
+      .addRoleOption(o=>o.setName("role").setDescription("Role to remove").setRequired(true)),
+    async execute(i) {
+      const user=i.options.getUser("user",true), role=i.options.getRole("role",true);
+      const member=await i.guild.members.fetch(user.id).catch(()=>null), actor=await i.guild.members.fetch(i.user.id);
+      const bot=i.guild.members.me;
+      if(!member)return i.reply({content:"That member is not in this server.",ephemeral:true});
+      if(role.id===i.guild.id||role.managed||role.position>=bot.roles.highest.position)return i.reply({content:"I cannot remove that role. Check that it is a normal role below my bot role.",ephemeral:true});
+      if(i.user.id!==i.guild.ownerId && (actor.roles.highest.comparePositionTo(role)<=0 || member.roles.highest.comparePositionTo(actor.roles.highest)>=0))return i.reply({content:"You cannot manage that role or member because of role hierarchy.",ephemeral:true});
+      if(!member.manageable)return i.reply({content:"I cannot manage that member because of role hierarchy.",ephemeral:true});
+      if(!member.roles.cache.has(role.id))return i.reply({content:"That member does not have this role.",ephemeral:true});
+      await member.roles.remove(role,"Role removed by "+i.user.tag);
+      await logModeration(i,"Role removed",user.tag,"Removed role "+role.name);
+      await i.reply({content:"Removed "+role+" from **"+user.tag+"**."});
+    }
+  }
+
 ];
 
 module.exports = commands;
