@@ -33,7 +33,10 @@ const commands = [
       const user = i.options.getUser("user", true);
       const rows = db.getWarnings(i.guildId, user.id);
       const body = rows.length
-        ? rows.map(w => `**#${w.id}** — ${w.reason} · by <@${w.moderator_id}> · <t:${Math.floor(new Date(w.created_at + " UTC").getTime() / 1000)}:R>`).join("\n")
+        ? rows.slice(0, 10).map(w => {
+            const reason = w.reason.length > 120 ? w.reason.slice(0, 117) + "..." : w.reason;
+            return `**#${w.id}** — ${reason} · by <@${w.moderator_id}> · <t:${Math.floor(new Date(w.created_at + " UTC").getTime() / 1000)}:R>`;
+          }).join("\n")
         : "No warnings found.";
       await i.reply({ content: `Warnings for **${user.tag}**:\n${body}`, ephemeral: true });
     }
