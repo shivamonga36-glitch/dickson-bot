@@ -10,6 +10,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 - `/timeout`, `/kick`, and `/ban`
 - `/purge` for recent messages
 - Configurable burst anti-spam with `/antispam` (six messages in eight seconds can trigger a 60-second timeout)
+- Join-burst raid alerts with `/antiraid` (alerts moderators; does not automatically punish new members)
 
 ### Community and economy
 - XP earned from server messages with a per-member cooldown
