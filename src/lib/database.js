@@ -191,6 +191,13 @@ module.exports = {
     db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id")
       .run(guildId, channelId);
   },
+  setDashboardSettings(guildId, settings) {
+    const save = db.transaction(() => {
+      const update = db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id,goodbye_channel_id,mod_log_channel_id,voice_hub_channel_id,verification_role_id,ticket_support_role_id,anti_spam_enabled,anti_raid_enabled,anti_nuke_enabled) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id,goodbye_channel_id=excluded.goodbye_channel_id,mod_log_channel_id=excluded.mod_log_channel_id,voice_hub_channel_id=excluded.voice_hub_channel_id,verification_role_id=excluded.verification_role_id,ticket_support_role_id=excluded.ticket_support_role_id,anti_spam_enabled=excluded.anti_spam_enabled,anti_raid_enabled=excluded.anti_raid_enabled,anti_nuke_enabled=excluded.anti_nuke_enabled");
+      update.run(guildId,settings.welcomeChannelId,settings.goodbyeChannelId,settings.modLogChannelId,settings.voiceHubChannelId,settings.verificationRoleId,settings.ticketRoleId,settings.antiSpam?1:0,settings.antiRaid?1:0,settings.antiNuke?1:0);
+    });
+    save();
+  },
   setTicketSupportRole(guildId, roleId) {
     db.prepare("INSERT INTO guild_settings (guild_id,ticket_support_role_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET ticket_support_role_id=excluded.ticket_support_role_id").run(guildId, roleId);
   },
