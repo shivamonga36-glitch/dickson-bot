@@ -42,13 +42,29 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_tickets_owner_status ON tickets(guild_id, owner_id, status);
   CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, message TEXT NOT NULL, due_at INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
+  CREATE TABLE IF NOT EXISTS giveaways (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL,
+    message_id TEXT, prize TEXT NOT NULL, host_id TEXT NOT NULL, winners INTEGER NOT NULL DEFAULT 1,
+    ends_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_giveaways_active ON giveaways(status, ends_at);
+  CREATE TABLE IF NOT EXISTS giveaway_entries (
+    giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL,
+    PRIMARY KEY (giveaway_id, user_id),
+    FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS custom_replies (
+    guild_id TEXT NOT NULL, trigger TEXT NOT NULL, response TEXT NOT NULL,
+    created_by TEXT NOT NULL, PRIMARY KEY (guild_id, trigger)
+  );
 `);
 
 // Keep databases created by earlier bot versions compatible with newer releases.
 const settingColumns = new Set(db.prepare("PRAGMA table_info(guild_settings)").all().map(column => column.name));
 for (const [name, definition] of [
   ["mod_log_channel_id", "TEXT"],
-  ["anti_spam_enabled", "INTEGER NOT NULL DEFAULT 0"]
+  ["anti_spam_enabled", "INTEGER NOT NULL DEFAULT 0"],
+  ["autorole_id", "TEXT"]
 ]) {
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
@@ -78,6 +94,27 @@ module.exports = {
   deleteReminder(id) {
     db.prepare("DELETE FROM reminders WHERE id=?").run(id);
   },
+  createGiveaway(guildId, channelId, prize, hostId, winners, endsAt) {
+    return db.prepare("INSERT INTO giveaways (guild_id,channel_id,prize,host_id,winners,ends_at) VALUES (?,?,?,?,?,?)")
+      .run(guildId, channelId, prize, hostId, winners, endsAt).lastInsertRowid;
+  },
+  setGiveawayMessage(id, messageId) { db.prepare("UPDATE giveaways SET message_id=? WHERE id=?").run(messageId, id); },
+  getGiveaway(id) { return db.prepare("SELECT * FROM giveaways WHERE id=?").get(id) || null; },
+  getActiveGiveaways() { return db.prepare("SELECT * FROM giveaways WHERE status='active' ORDER BY ends_at").all(); },
+  getDueGiveaways(now) { return db.prepare("SELECT * FROM giveaways WHERE status='active' AND ends_at<=? ORDER BY ends_at LIMIT 25").all(now); },
+  enterGiveaway(id, userId) {
+    return db.prepare("INSERT OR IGNORE INTO giveaway_entries (giveaway_id,user_id) VALUES (?,?)").run(id, userId).changes > 0;
+  },
+  leaveGiveaway(id, userId) { return db.prepare("DELETE FROM giveaway_entries WHERE giveaway_id=? AND user_id=?").run(id, userId).changes > 0; },
+  getGiveawayEntries(id) { return db.prepare("SELECT user_id FROM giveaway_entries WHERE giveaway_id=?").all(id).map(row => row.user_id); },
+  finishGiveaway(id) { return db.prepare("UPDATE giveaways SET status='ended' WHERE id=? AND status='active'").run(id).changes > 0; },
+  addCustomReply(guildId, trigger, response, userId) {
+    db.prepare("INSERT INTO custom_replies (guild_id,trigger,response,created_by) VALUES (?,?,?,?) ON CONFLICT(guild_id,trigger) DO UPDATE SET response=excluded.response,created_by=excluded.created_by")
+      .run(guildId, trigger.toLowerCase(), response, userId);
+  },
+  removeCustomReply(guildId, trigger) { return db.prepare("DELETE FROM custom_replies WHERE guild_id=? AND trigger=?").run(guildId, trigger.toLowerCase()).changes > 0; },
+  getCustomReply(guildId, trigger) { return db.prepare("SELECT response FROM custom_replies WHERE guild_id=? AND trigger=?").get(guildId, trigger.toLowerCase())?.response || null; },
+  listCustomReplies(guildId) { return db.prepare("SELECT trigger FROM custom_replies WHERE guild_id=? ORDER BY trigger").all(guildId).map(row => row.trigger); },
   createTicket(guildId, channelId, ownerId) {
     db.prepare("INSERT INTO tickets (channel_id,guild_id,owner_id) VALUES (?,?,?)").run(channelId, guildId, ownerId);
   },
