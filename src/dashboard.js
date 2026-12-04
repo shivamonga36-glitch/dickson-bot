@@ -30,6 +30,11 @@ function channelOptions(channels, selected, types) {
   const list=[...channels.values()].filter(channel=>types.includes(channel.type)).sort((a,b)=>a.name.localeCompare(b.name));
   return '<option value="">Not configured</option>' + list.map(channel=>'<option value="' + escapeHtml(channel.id) + '"' + (selected===channel.id?" selected":"") + '>#' + escapeHtml(channel.name) + '</option>').join("");
 }
+function roleOptions(guild, selected) {
+  const botTop = guild.members.me?.roles.highest.position ?? -1;
+  const roles = [...guild.roles.cache.values()].filter(role => role.id !== guild.id && !role.managed && role.position < botTop).sort((a,b)=>b.position-a.position);
+  return '<option value="">Not configured</option>' + roles.map(role=>'<option value="' + escapeHtml(role.id) + '"' + (selected===role.id?" selected":"") + '>@' + escapeHtml(role.name) + '</option>').join("");
+}
 function startDashboard(client) {
   const secret=process.env.DISCORD_CLIENT_SECRET;
   const sessionSecret=process.env.SESSION_SECRET;
@@ -95,7 +100,7 @@ function startDashboard(client) {
   app.get("/dashboard/:guildId",async(req,res)=>{
     const guild=getAuthorizedGuild(req,req.params.guildId,client);
     if(!guild) return res.status(403).send(page("Access denied",'<div class="card"><h1>Access denied</h1><p>You need Manage Server permission and Dickson Bot must be in that server.</p><a href="/">Back to servers</a></div>',req.session.user));
-    await guild.channels.fetch().catch(()=>{});
+    await Promise.all([guild.channels.fetch().catch(()=>{}),guild.roles.fetch().catch(()=>{})]);
     const settings=db.getSettings(guild.id) || {};
     const textTypes=[ChannelType.GuildText,ChannelType.GuildAnnouncement];
     const voiceTypes=[ChannelType.GuildVoice];
@@ -104,6 +109,7 @@ function startDashboard(client) {
       '<label>Goodbye channel</label><select name="goodbye_channel_id">' + channelOptions(guild.channels.cache,settings.goodbye_channel_id,textTypes) + '</select>' +
       '<label>Moderation log channel</label><select name="mod_log_channel_id">' + channelOptions(guild.channels.cache,settings.mod_log_channel_id,textTypes) + '</select>' +
       '<label>Join-to-create voice hub</label><select name="voice_hub_channel_id">' + channelOptions(guild.channels.cache,settings.voice_hub_channel_id,voiceTypes) + '</select>' +
+      '<label>Verified member role</label><select name="verification_role_id">' + roleOptions(guild,settings.verification_role_id) + '</select>' +
       '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label>' +
       '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label><p><button type="submit">Save settings</button></p></form></section>';
     res.send(page(guild.name,'<p><a href="/">← Back to servers</a></p>' + form,req.session.user));
@@ -112,7 +118,7 @@ function startDashboard(client) {
     if(!req.session.user || req.body.csrf!==req.session.csrf) return res.status(403).send("Invalid session or security token. Refresh the dashboard.");
     const guild=getAuthorizedGuild(req,req.params.guildId,client);
     if(!guild) return res.status(403).send("Access denied.");
-    await guild.channels.fetch().catch(()=>{});
+    await Promise.all([guild.channels.fetch().catch(()=>{}),guild.roles.fetch().catch(()=>{})]);
     const setChannel=(field,types,setter)=>{
       const id=req.body[field] || null;
       if(id) { const channel=guild.channels.cache.get(id); if(!channel || !types.includes(channel.type)) throw new Error("Invalid channel selection: "+field); }
@@ -124,6 +130,9 @@ function startDashboard(client) {
       setChannel("goodbye_channel_id",textTypes,(g,id)=>db.setGoodbyeChannel(g,id));
       setChannel("mod_log_channel_id",textTypes,(g,id)=>db.setModLogChannel(g,id));
       setChannel("voice_hub_channel_id",voiceTypes,(g,id)=>db.setVoiceHub(g,id));
+      const roleId=req.body.verification_role_id || null;
+      if(roleId){const role=guild.roles.cache.get(roleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid verification role selection.");}
+      db.setVerificationRole(guild.id,roleId);
       db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
       db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
       res.redirect("/dashboard/"+encodeURIComponent(guild.id));
