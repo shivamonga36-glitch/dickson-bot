@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require("discord.js");
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder } = require("discord.js");
 const db = require("../lib/database");
 
 module.exports = [
@@ -58,5 +58,30 @@ module.exports = [
       await interaction.reply({content:enabled?"Anti-nuke alerts are enabled. I will alert moderators when one account performs several destructive actions quickly.":"Anti-nuke alerts are disabled.",ephemeral:true});
     }
   }
+  ,
+  {
+    data: new SlashCommandBuilder()
+      .setName("security-status")
+      .setDescription("Show the server's configured security protections.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    async execute(interaction) {
+      const settings = db.getSettings(interaction.guildId) || {};
+      const enabled = value => value ? "🟢 Enabled" : "⚪ Disabled";
+      const logChannel = settings.mod_log_channel_id ? "<#" + settings.mod_log_channel_id + ">" : "Not configured";
+      const embed = new EmbedBuilder()
+        .setColor(0x5865F2)
+        .setTitle("🛡️ Dickson Bot security status")
+        .setDescription([
+          "**Burst anti-spam:** " + enabled(settings.anti_spam_enabled) + " — 6 messages in 8 seconds can trigger a 60-second timeout.",
+          "**Anti-raid alerts:** " + enabled(settings.anti_raid_enabled) + " — alerts at 8 joins in 10 seconds; no automatic punishment.",
+          "**Anti-nuke alerts:** " + enabled(settings.anti_nuke_enabled) + " — alerts at 3 sensitive audit actions in 10 seconds; no automatic punishment.",
+          "**Moderation log:** " + logChannel,
+          "",
+          "Use /antispam, /antiraid, /antinuke, and /setmodlog to change these settings. Discord AutoMod is managed separately with /automod."
+        ].join("\\n"));
+      await interaction.reply({ embeds: [embed], ephemeral: true });
+    }
+  }
+
 
 ];
