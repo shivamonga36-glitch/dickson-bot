@@ -232,6 +232,9 @@ module.exports = {
     return buy();
   },
   getInventory(guildId, userId) { return db.prepare("SELECT item_key,quantity FROM inventory WHERE guild_id=? AND user_id=? ORDER BY item_key").all(guildId, userId); },
+  getCoinLeaderboard(guildId) {
+    return db.prepare("SELECT user_id,coins,xp,level FROM member_stats WHERE guild_id=? ORDER BY coins DESC LIMIT 10").all(guildId);
+  },
   getLeaderboard(guildId) {
     return db.prepare("SELECT user_id,xp,level,coins FROM member_stats WHERE guild_id=? ORDER BY xp DESC LIMIT 10")
       .all(guildId);
