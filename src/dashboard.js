@@ -21,10 +21,14 @@ function canManage(guildData) {
   try { const bits=BigInt(guildData.permissions || "0"); return (bits & 0x8n)!==0n || (bits & 0x20n)!==0n; }
   catch { return false; }
 }
-function getAuthorizedGuild(req, guildId, client) {
+async function getAuthorizedGuild(req, guildId, client) {
   const userGuild=(req.session.guilds || []).find(g=>g.id===guildId && canManage(g));
   const guild=client.guilds.cache.get(guildId);
-  return userGuild && guild ? guild : null;
+  if (!userGuild || !guild || !req.session.user?.id) return null;
+  // OAuth permissions are a snapshot; verify current membership and permissions before every settings read/write.
+  const member=await guild.members.fetch(req.session.user.id).catch(()=>null);
+  if (!member || (!member.permissions.has(PermissionFlagsBits.Administrator) && !member.permissions.has(PermissionFlagsBits.ManageGuild))) return null;
+  return guild;
 }
 function channelOptions(channels, selected, types) {
   const list=[...channels.values()].filter(channel=>types.includes(channel.type)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -99,7 +103,7 @@ function startDashboard(client) {
     res.send(page("Your servers",'<h1>Your servers</h1><p class="muted">Choose a server where you have Manage Server or Administrator permission and Dickson Bot is installed.</p><div class="grid">' + (cards || '<div class="card">No manageable servers with Dickson Bot installed were found.</div>') + '</div>',req.session.user));
   });
   app.get("/dashboard/:guildId",async(req,res)=>{
-    const guild=getAuthorizedGuild(req,req.params.guildId,client);
+    const guild=await getAuthorizedGuild(req,req.params.guildId,client);
     if(!guild) return res.status(403).send(page("Access denied",'<div class="card"><h1>Access denied</h1><p>You need Manage Server permission and Dickson Bot must be in that server.</p><a href="/">Back to servers</a></div>',req.session.user));
     await Promise.all([guild.channels.fetch().catch(()=>{}),guild.roles.fetch().catch(()=>{})]);
     const settings=db.getSettings(guild.id) || {};
