@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
   ButtonStyle, ChannelType, PermissionFlagsBits
 } = require("discord.js");
+const db = require("../lib/database");
 
 module.exports = [
   {
