@@ -10,13 +10,30 @@ function giveawayEmbed(g, entrants, ended = false, winners = []) {
 }
 async function finishGiveaway(client, g) {
   const channel = await client.channels.fetch(g.channel_id).catch(() => null);
-  if (!channel?.isTextBased()) return;
-  if (!db.finishGiveaway(g.id)) return;
-  const entries = db.getGiveawayEntries(g.id), pool = [...entries], winners = [];
-  while (pool.length && winners.length < g.winners) winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  const message = g.message_id ? await channel.messages.fetch(g.message_id).catch(() => null) : null;
-  if (message) await message.edit({ embeds: [giveawayEmbed(g, entries.length, true, winners)], components: [] }).catch(() => {});
-  await channel.send({ content: winners.length ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**." : "The giveaway for **" + g.prize + "** ended with no entries.", allowedMentions: { users: winners } }).catch(() => {});
+  if (!channel?.isTextBased() || typeof channel.send !== "function") {
+    throw new Error("Giveaway channel is unavailable; the giveaway remains active for retry.");
+  }
+  if (!db.claimGiveawayFinish(g.id)) return false;
+  try {
+    const entries = db.getGiveawayEntries(g.id);
+    const pool = [...entries], winners = [];
+    while (pool.length && winners.length < g.winners) {
+      winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    const message = g.message_id ? await channel.messages.fetch(g.message_id).catch(() => null) : null;
+    if (message) {
+      await message.edit({ embeds: [giveawayEmbed(g, entries.length, true, winners)], components: [] });
+    }
+    const announcement = winners.length
+      ? "🎉 Congratulations " + winners.map(id => "<@" + id + ">").join(", ") + "! You won **" + g.prize + "**."
+      : "The giveaway for **" + g.prize + "** ended with no entries.";
+    await channel.send({ content: announcement, allowedMentions: { users: winners } });
+    if (!db.finishGiveaway(g.id)) throw new Error("Could not mark giveaway as ended after announcing winners.");
+    return true;
+  } catch (error) {
+    db.restoreGiveaway(g.id);
+    throw error;
+  }
 }
 module.exports = {
   commands: [{
