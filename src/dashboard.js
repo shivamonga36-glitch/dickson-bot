@@ -132,16 +132,28 @@ function startDashboard(client) {
       setter(guild.id,id);
     };
     try {
+      // Validate every submitted value before writing anything, so a bad field cannot
+      // leave the server with only part of the requested settings applied.
       const textTypes=[ChannelType.GuildText,ChannelType.GuildAnnouncement],voiceTypes=[ChannelType.GuildVoice];
-      setChannel("welcome_channel_id",textTypes,(g,id)=>db.setWelcomeChannel(g,id));
-      setChannel("goodbye_channel_id",textTypes,(g,id)=>db.setGoodbyeChannel(g,id));
-      setChannel("mod_log_channel_id",textTypes,(g,id)=>db.setModLogChannel(g,id));
-      setChannel("voice_hub_channel_id",voiceTypes,(g,id)=>db.setVoiceHub(g,id));
+      const validateChannel=(field,types)=>{
+        const id=req.body[field] || null;
+        if(id){const channel=guild.channels.cache.get(id);if(!channel || !types.includes(channel.type)) throw new Error("Invalid channel selection: "+field);}
+        return id;
+      };
+      const welcomeId=validateChannel("welcome_channel_id",textTypes);
+      const goodbyeId=validateChannel("goodbye_channel_id",textTypes);
+      const modLogId=validateChannel("mod_log_channel_id",textTypes);
+      const voiceHubId=validateChannel("voice_hub_channel_id",voiceTypes);
+      const unsafe=[PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];
       const roleId=req.body.verification_role_id || null;
-      if(roleId){const role=guild.roles.cache.get(roleId);const unsafe=[PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];if(!role || role.managed || role.position >= guild.members.me.roles.highest.position || role.permissions.any(unsafe)) throw new Error("Invalid verification role selection.");}
-      db.setVerificationRole(guild.id,roleId);
+      if(roleId){const role=guild.roles.cache.get(roleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position || role.permissions.any(unsafe)) throw new Error("Invalid verification role selection.");}
       const ticketRoleId=req.body.ticket_support_role_id || null;
       if(ticketRoleId){const role=guild.roles.cache.get(ticketRoleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid ticket support role selection.");}
+      db.setWelcomeChannel(guild.id,welcomeId);
+      db.setGoodbyeChannel(guild.id,goodbyeId);
+      db.setModLogChannel(guild.id,modLogId);
+      db.setVoiceHub(guild.id,voiceHubId);
+      db.setVerificationRole(guild.id,roleId);
       db.setTicketSupportRole(guild.id,ticketRoleId);
       db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
       db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
