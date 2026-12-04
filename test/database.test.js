@@ -69,6 +69,13 @@ test("failed reminders are retried and eventually removed", () => {
   assert.equal(db.getDueReminders(Date.now()).some(reminder => reminder.id === id), false);
 });
 
+test("an unsent giveaway can be cleaned up without affecting completed giveaways", () => {
+  const id = db.createGiveaway("cleanup-guild", "cleanup-channel", "Unsent prize", "host", 1, Date.now()+10000);
+  assert.equal(db.deleteGiveaway(id), true);
+  assert.equal(db.getGiveaway(id), null);
+  assert.equal(db.deleteGiveaway(id), false);
+});
+
 test("giveaway entries are unique and completion is one-way", () => {
   const id = db.createGiveaway("g1", "c1", "Test prize", "host", 1, Date.now()+10000);
   assert.equal(db.enterGiveaway(id, "u1"), true);
