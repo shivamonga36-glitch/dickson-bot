@@ -40,6 +40,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_member_stats_xp ON member_stats(guild_id, xp DESC);
   CREATE TABLE IF NOT EXISTS tickets (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_at TEXT);
   CREATE INDEX IF NOT EXISTS idx_tickets_owner_status ON tickets(guild_id, owner_id, status);
+  CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, message TEXT NOT NULL, due_at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
 `);
 
 // Keep databases created by earlier bot versions compatible with newer releases.
@@ -65,6 +67,16 @@ module.exports = {
   },
   clearWarnings(guildId, userId) {
     return db.prepare("DELETE FROM warnings WHERE guild_id=? AND user_id=?").run(guildId, userId).changes;
+  },
+  createReminder(guildId, channelId, userId, message, dueAt) {
+    return db.prepare("INSERT INTO reminders (guild_id,channel_id,user_id,message,due_at) VALUES (?,?,?,?,?)")
+      .run(guildId, channelId, userId, message, dueAt).lastInsertRowid;
+  },
+  getDueReminders(now) {
+    return db.prepare("SELECT * FROM reminders WHERE due_at<=? ORDER BY due_at LIMIT 50").all(now);
+  },
+  deleteReminder(id) {
+    db.prepare("DELETE FROM reminders WHERE id=?").run(id);
   },
   createTicket(guildId, channelId, ownerId) {
     db.prepare("INSERT INTO tickets (channel_id,guild_id,owner_id) VALUES (?,?,?)").run(channelId, guildId, ownerId);
