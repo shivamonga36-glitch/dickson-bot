@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, version: discordJsVersion } = require("discord.js");
 
 module.exports = [
   {
@@ -7,6 +7,52 @@ module.exports = [
       const sent = await interaction.reply({ content: "Checking…", fetchReply: true });
       const latency = sent.createdTimestamp - interaction.createdTimestamp;
       await interaction.editReply(`Pong! Round-trip: ${latency}ms · WebSocket: ${Math.round(interaction.client.ws.ping)}ms`);
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("serverstats").setDescription("Show detailed channel, role, and boost statistics."),
+    async execute(interaction) {
+      const guild = interaction.guild;
+      await Promise.all([guild.channels.fetch().catch(() => {}), guild.roles.fetch().catch(() => {})]);
+      const channels = [...guild.channels.cache.values()];
+      const textCount = channels.filter(channel => [ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)).length;
+      const voiceCount = channels.filter(channel => [ChannelType.GuildVoice, ChannelType.GuildStageVoice].includes(channel.type)).length;
+      const categoryCount = channels.filter(channel => channel.type === ChannelType.GuildCategory).length;
+      const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("📊 " + guild.name + " · Server statistics")
+        .setThumbnail(guild.iconURL({ size: 256 }))
+        .addFields(
+          { name: "Members", value: String(guild.memberCount), inline: true },
+          { name: "Roles", value: String(Math.max(0, guild.roles.cache.size - 1)), inline: true },
+          { name: "Boosts", value: String(guild.premiumSubscriptionCount || 0), inline: true },
+          { name: "Text channels", value: String(textCount), inline: true },
+          { name: "Voice channels", value: String(voiceCount), inline: true },
+          { name: "Categories", value: String(categoryCount), inline: true },
+          { name: "Emojis", value: String(guild.emojis.cache.size), inline: true },
+          { name: "Stickers", value: String(guild.stickers.cache.size), inline: true },
+          { name: "Boost level", value: String(guild.premiumTier), inline: true }
+        ).setFooter({ text: "Server ID: " + guild.id }).setTimestamp();
+      await interaction.reply({ embeds: [embed] });
+    }
+  },
+  {
+    data: new SlashCommandBuilder().setName("botinfo").setDescription("Show Dickson Bot version and runtime information."),
+    async execute(interaction) {
+      const seconds = Math.floor(process.uptime());
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const uptime = [days ? days + "d" : null, hours ? hours + "h" : null, minutes ? minutes + "m" : null, (seconds % 60) + "s"].filter(Boolean).join(" ");
+      const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("🤖 Dickson Bot")
+        .setThumbnail(interaction.client.user.displayAvatarURL({ size: 256 }))
+        .setDescription("An all-in-one Discord community assistant.")
+        .addFields(
+          { name: "Commands loaded", value: String(interaction.client.commands.size), inline: true },
+          { name: "WebSocket ping", value: Math.round(interaction.client.ws.ping) + " ms", inline: true },
+          { name: "Uptime", value: uptime, inline: true },
+          { name: "Node.js", value: process.version, inline: true },
+          { name: "Discord.js", value: discordJsVersion, inline: true }
+        ).setTimestamp();
+      await interaction.reply({ embeds: [embed], ephemeral: true });
     }
   },
   {
@@ -153,7 +199,7 @@ module.exports = [
         security:["setmodlog","antispam","antiraid","antinuke","security-status","automod"],
         server:["setwelcome","setgoodbye","setautorole","setverification","verificationpanel","announce","slowmode","lock","unlock","ticketpanel","setticketrole","remindme","giveaway","custom-add","custom-remove","custom-list","custom"],
         community:["level","leaderboard","coinleaderboard","daily","balance","work","pay","shop","buy","inventory"],
-        utility:["ping","serverinfo","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","embed","joke","quiz","help","ask"],
+        utility:["ping","botinfo","serverinfo","serverstats","userinfo","poll","coinflip","roll","8ball","rps","avatar","roleinfo","channelinfo","embed","joke","quiz","help","ask"],
         voice:["setvoicehub","voice-mute","voice-deafen","voice-move","voice-disconnect"],
         music:["play","music-library","skip","pause","resume","queue","stop"]
       };
