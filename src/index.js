@@ -33,6 +33,11 @@ let schedulerTimer = null;
 let schedulerRunning = false;
 let dashboardServer = null;
 
+function pruneTimestampMap(map, now, maxAgeMs, maxEntries) {
+  for (const [key, timestamp] of map) if (now - timestamp > maxAgeMs) map.delete(key);
+  while (map.size > maxEntries) map.delete(map.keys().next().value);
+}
+
 client.once(Events.ClientReady, async readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
@@ -83,6 +88,7 @@ client.on(Events.GuildMemberAdd, async member => {
     if (settings?.anti_raid_enabled) {
       const now = Date.now();
       const raid = securityMonitor.recordJoin(member.guild.id, now, member.user.createdTimestamp);
+      pruneTimestampMap(raidAlertCooldown, now, 120000, 2000);
       if (raid.count >= 8 && now - (raidAlertCooldown.get(member.guild.id) || 0) > 60000) {
         raidAlertCooldown.set(member.guild.id, now);
         const logChannel = settings.mod_log_channel_id ? await member.guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
@@ -121,6 +127,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const key = guild.id + ":" + entry.executorId;
     const now = Date.now();
     const activity = securityMonitor.recordSensitiveAction(guild.id, entry.executorId, now);
+    pruneTimestampMap(nukeAlertCooldown, now, 120000, 10000);
     if (activity.count >= 3 && now - (nukeAlertCooldown.get(key) || 0) > 60000) {
       nukeAlertCooldown.set(key, now);
       const channel = settings.mod_log_channel_id ? await guild.channels.fetch(settings.mod_log_channel_id).catch(() => null) : null;
@@ -186,6 +193,7 @@ client.on(Events.MessageCreate, async message => {
   }
   if (xpCooldown.size > 5000) for (const [entry, timestamp] of xpCooldown) if (now - timestamp > 3600000) xpCooldown.delete(entry);
   if (spamHistory.size > 5000) for (const [entry, timestamps] of spamHistory) if (!timestamps.length || now - timestamps[timestamps.length - 1] > 60000) spamHistory.delete(entry);
+  if (spamTimeouts.size > 5000) pruneTimestampMap(spamTimeouts, now, 120000, 5000);
 });
 
 client.on(Events.InteractionCreate, async interaction => {
