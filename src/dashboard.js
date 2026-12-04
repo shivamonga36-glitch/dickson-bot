@@ -1,7 +1,7 @@
 const express = require("express");
 const session = require("express-session");
 const crypto = require("node:crypto");
-const { ChannelType } = require("discord.js");
+const { ChannelType, PermissionFlagsBits } = require("discord.js");
 const config = require("./config");
 const db = require("./lib/database");
 const sessionStore = require("./lib/sqlite-session-store");
@@ -30,9 +30,10 @@ function channelOptions(channels, selected, types) {
   const list=[...channels.values()].filter(channel=>types.includes(channel.type)).sort((a,b)=>a.name.localeCompare(b.name));
   return '<option value="">Not configured</option>' + list.map(channel=>'<option value="' + escapeHtml(channel.id) + '"' + (selected===channel.id?" selected":"") + '>#' + escapeHtml(channel.name) + '</option>').join("");
 }
-function roleOptions(guild, selected) {
+function roleOptions(guild, selected, safeOnly = false) {
   const botTop = guild.members.me?.roles.highest.position ?? -1;
-  const roles = [...guild.roles.cache.values()].filter(role => role.id !== guild.id && !role.managed && role.position < botTop).sort((a,b)=>b.position-a.position);
+  const unsafe = [PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];
+  const roles = [...guild.roles.cache.values()].filter(role => role.id !== guild.id && !role.managed && role.position < botTop && (!safeOnly || !role.permissions.any(unsafe))).sort((a,b)=>b.position-a.position);
   return '<option value="">Not configured</option>' + roles.map(role=>'<option value="' + escapeHtml(role.id) + '"' + (selected===role.id?" selected":"") + '>@' + escapeHtml(role.name) + '</option>').join("");
 }
 function startDashboard(client) {
@@ -109,7 +110,7 @@ function startDashboard(client) {
       '<label>Goodbye channel</label><select name="goodbye_channel_id">' + channelOptions(guild.channels.cache,settings.goodbye_channel_id,textTypes) + '</select>' +
       '<label>Moderation log channel</label><select name="mod_log_channel_id">' + channelOptions(guild.channels.cache,settings.mod_log_channel_id,textTypes) + '</select>' +
       '<label>Join-to-create voice hub</label><select name="voice_hub_channel_id">' + channelOptions(guild.channels.cache,settings.voice_hub_channel_id,voiceTypes) + '</select>' +
-      '<label>Verified member role</label><select name="verification_role_id">' + roleOptions(guild,settings.verification_role_id) + '</select>' +
+      '<label>Verified member role</label><select name="verification_role_id">' + roleOptions(guild,settings.verification_role_id,true) + '</select>' +
       '<label>Ticket support staff role</label><select name="ticket_support_role_id">' + roleOptions(guild,settings.ticket_support_role_id) + '</select>' +
       '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label>' +
       '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label>' +
@@ -133,7 +134,7 @@ function startDashboard(client) {
       setChannel("mod_log_channel_id",textTypes,(g,id)=>db.setModLogChannel(g,id));
       setChannel("voice_hub_channel_id",voiceTypes,(g,id)=>db.setVoiceHub(g,id));
       const roleId=req.body.verification_role_id || null;
-      if(roleId){const role=guild.roles.cache.get(roleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid verification role selection.");}
+      if(roleId){const role=guild.roles.cache.get(roleId);const unsafe=[PermissionFlagsBits.Administrator,PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageRoles,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.BanMembers,PermissionFlagsBits.KickMembers,PermissionFlagsBits.ModerateMembers,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.ManageWebhooks,PermissionFlagsBits.ManageThreads,PermissionFlagsBits.ManageEvents,PermissionFlagsBits.MuteMembers,PermissionFlagsBits.DeafenMembers,PermissionFlagsBits.MoveMembers,PermissionFlagsBits.MentionEveryone];if(!role || role.managed || role.position >= guild.members.me.roles.highest.position || role.permissions.any(unsafe)) throw new Error("Invalid verification role selection.");}
       db.setVerificationRole(guild.id,roleId);
       const ticketRoleId=req.body.ticket_support_role_id || null;
       if(ticketRoleId){const role=guild.roles.cache.get(ticketRoleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid ticket support role selection.");}
