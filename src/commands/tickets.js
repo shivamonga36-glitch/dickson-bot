@@ -1,0 +1,26 @@
+const {
+  SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
+  ButtonStyle, ChannelType, PermissionFlagsBits
+} = require("discord.js");
+
+module.exports = [
+  {
+    data: new SlashCommandBuilder()
+      .setName("ticketpanel")
+      .setDescription("Post a support ticket panel in a channel.")
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addChannelOption(option => option.setName("channel").setDescription("Where the ticket panel should appear").addChannelTypes(ChannelType.GuildText).setRequired(true)),
+    async execute(interaction) {
+      const channel = interaction.options.getChannel("channel", true);
+      const embed = new EmbedBuilder()
+        .setColor(0x5865F2)
+        .setTitle("🎫 Need help?")
+        .setDescription("Press the button below to create a private support ticket. Please describe your issue once the channel opens.");
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("dickson:ticket:create").setLabel("Create ticket").setStyle(ButtonStyle.Primary).setEmoji("🎫")
+      );
+      await channel.send({ embeds: [embed], components: [row] });
+      await interaction.reply({ content: "Ticket panel posted in " + channel + ".", ephemeral: true });
+    }
+  }
+];
