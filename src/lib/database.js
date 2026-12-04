@@ -47,7 +47,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_member_stats_xp ON member_stats(guild_id, xp DESC);
   CREATE TABLE IF NOT EXISTS tickets (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_at TEXT);
   CREATE INDEX IF NOT EXISTS idx_tickets_owner_status ON tickets(guild_id, owner_id, status);
-  CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, message TEXT NOT NULL, due_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, message TEXT NOT NULL, due_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);
   CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
   CREATE TABLE IF NOT EXISTS giveaways (
     id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL,
@@ -86,6 +86,9 @@ for (const [name, definition] of [
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
 
+const reminderColumns = new Set(db.prepare("PRAGMA table_info(reminders)").all().map(column => column.name));
+if (!reminderColumns.has("attempts")) db.exec("ALTER TABLE reminders ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0");
+
 const memberColumns = new Set(db.prepare("PRAGMA table_info(member_stats)").all().map(column => column.name));
 if (!memberColumns.has("last_work")) db.exec("ALTER TABLE member_stats ADD COLUMN last_work TEXT");
 const ensureMember = db.prepare("INSERT OR IGNORE INTO member_stats (guild_id, user_id) VALUES (?, ?)");
@@ -112,6 +115,16 @@ module.exports = {
   },
   deleteReminder(id) {
     db.prepare("DELETE FROM reminders WHERE id=?").run(id);
+  },
+  failReminder(id) {
+    const update = db.prepare("UPDATE reminders SET attempts=attempts+1 WHERE id=?").run(id);
+    if (!update.changes) return false;
+    const row = db.prepare("SELECT attempts FROM reminders WHERE id=?").get(id);
+    if (row && row.attempts >= 5) {
+      db.prepare("DELETE FROM reminders WHERE id=?").run(id);
+      return true;
+    }
+    return false;
   },
   createGiveaway(guildId, channelId, prize, hostId, winners, endsAt) {
     return db.prepare("INSERT INTO giveaways (guild_id,channel_id,prize,host_id,winners,ends_at) VALUES (?,?,?,?,?,?)")
