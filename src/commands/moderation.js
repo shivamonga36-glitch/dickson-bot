@@ -19,6 +19,8 @@ const commands = [
       const user = i.options.getUser("user", true);
       const reason = i.options.getString("reason", true);
       if (user.bot) return i.reply({ content: "Bots cannot be warned.", ephemeral: true });
+      const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (member && !await canModerateTarget(i, member)) return i.reply({ content: "You cannot warn a member with an equal or higher role than yours.", ephemeral: true });
       const id = db.addWarning(i.guildId, user.id, i.user.id, reason);
       await logModeration(i, "Warning", user.tag, reason);
       await i.reply({ content: `⚠️ Warned **${user.tag}**. Warning #${id} recorded. Reason: ${reason}`, ephemeral: true });
@@ -116,6 +118,8 @@ const commands = [
       .addUserOption(o => o.setName("user").setDescription("Member").setRequired(true)),
     async execute(i) {
       const user = i.options.getUser("user", true);
+      const member = await i.guild.members.fetch(user.id).catch(() => null);
+      if (member && !await canModerateTarget(i, member)) return i.reply({ content: "You cannot clear warnings for a member with an equal or higher role than yours.", ephemeral: true });
       const count = db.clearWarnings(i.guildId, user.id);
       await logModeration(i, "Clear warnings (" + count + ")", user.tag, "Warnings cleared by moderator");
       await i.reply({ content: "Cleared " + count + " warning(s) for **" + user.tag + "**.", ephemeral: true });
