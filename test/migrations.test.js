@@ -19,6 +19,7 @@ test("legacy database schemas receive all new setting and stats columns", () => 
   db.setTicketSupportRole("g1","support");
   db.setAntiSpam("g1",true);
   db.setAntiRaid("g1",true);
+  db.setAntiNuke("g1",true);
   const settings=db.getSettings("g1");
   assert.equal(settings.welcome_channel_id,"welcome");
   assert.equal(settings.goodbye_channel_id,"goodbye");
@@ -27,6 +28,7 @@ test("legacy database schemas receive all new setting and stats columns", () => 
   assert.equal(settings.ticket_support_role_id,"support");
   assert.equal(settings.anti_spam_enabled,1);
   assert.equal(settings.anti_raid_enabled,1);
+  assert.equal(settings.anti_nuke_enabled,1);
   assert.equal(db.claimWork("g1","u1",new Date().toISOString(),20).claimed,true);
 });
 test.after(() => { db.close(); fs.rmSync(dir,{recursive:true,force:true}); });
