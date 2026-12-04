@@ -15,6 +15,7 @@ const commands = [
   ...require("./commands/automod"),
   ...require("./commands/ai"),
   ...require("./commands/verification"),
+  ...require("./commands/music").commands,
   ...require("./commands/giveaways").commands
 ].map(command => command.data.toJSON());
 
