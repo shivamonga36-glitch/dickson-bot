@@ -126,11 +126,6 @@ function startDashboard(client) {
     const guild=await getAuthorizedGuild(req,req.params.guildId,client);
     if(!guild) return res.status(403).send("Access denied.");
     await Promise.all([guild.channels.fetch().catch(()=>{}),guild.roles.fetch().catch(()=>{})]);
-    const setChannel=(field,types,setter)=>{
-      const id=req.body[field] || null;
-      if(id) { const channel=guild.channels.cache.get(id); if(!channel || !types.includes(channel.type)) throw new Error("Invalid channel selection: "+field); }
-      setter(guild.id,id);
-    };
     try {
       // Validate every submitted value before writing anything, so a bad field cannot
       // leave the server with only part of the requested settings applied.
@@ -149,15 +144,11 @@ function startDashboard(client) {
       if(roleId){const role=guild.roles.cache.get(roleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position || role.permissions.any(unsafe)) throw new Error("Invalid verification role selection.");}
       const ticketRoleId=req.body.ticket_support_role_id || null;
       if(ticketRoleId){const role=guild.roles.cache.get(ticketRoleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid ticket support role selection.");}
-      db.setWelcomeChannel(guild.id,welcomeId);
-      db.setGoodbyeChannel(guild.id,goodbyeId);
-      db.setModLogChannel(guild.id,modLogId);
-      db.setVoiceHub(guild.id,voiceHubId);
-      db.setVerificationRole(guild.id,roleId);
-      db.setTicketSupportRole(guild.id,ticketRoleId);
-      db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
-      db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
-      db.setAntiNuke(guild.id,req.body.anti_nuke_enabled==="on");
+      db.setDashboardSettings(guild.id,{
+        welcomeChannelId:welcomeId,goodbyeChannelId:goodbyeId,modLogChannelId:modLogId,voiceHubChannelId:voiceHubId,
+        verificationRoleId:roleId,ticketRoleId,
+        antiSpam:req.body.anti_spam_enabled==="on",antiRaid:req.body.anti_raid_enabled==="on",antiNuke:req.body.anti_nuke_enabled==="on"
+      });
       res.redirect("/dashboard/"+encodeURIComponent(guild.id));
     } catch(error) { res.status(400).send(escapeHtml(error.message)); }
   });
