@@ -36,6 +36,8 @@ let dashboardServer = null;
 client.once(Events.ClientReady, async readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
+  const recoveredGiveaways = db.recoverFinishingGiveaways();
+  if (recoveredGiveaways) console.warn("Recovered " + recoveredGiveaways + " giveaway(s) interrupted during finalization.");
   if (process.env.DASHBOARD_ENABLED === "true") dashboardServer = startDashboard(client);
   for (const guild of readyClient.guilds.cache.values()) {
     for (const channelId of db.listTemporaryVoiceRooms(guild.id)) {
