@@ -84,7 +84,8 @@ test("giveaway winners are persisted and cannot be selected twice", () => {
   db.enterGiveaway(id, "winner-a");
   db.enterGiveaway(id, "winner-b");
   assert.equal(db.claimGiveawayFinish(id), true);
-  assert.equal(db.finishGiveaway(id, ["winner-a"]), true);
+  assert.deepEqual(db.saveGiveawayWinners(id, ["winner-a"]), ["winner-a"]);
+  assert.equal(db.finishGiveaway(id), true);
   assert.deepEqual(db.getGiveawayWinners(id), ["winner-a"]);
   assert.equal(db.addGiveawayWinner(id, "winner-a"), false);
   assert.equal(db.addGiveawayWinner(id, "winner-b"), true);
