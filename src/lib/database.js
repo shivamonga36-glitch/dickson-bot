@@ -69,6 +69,8 @@ db.exec(`
 // Keep databases created by earlier bot versions compatible with newer releases.
 const settingColumns = new Set(db.prepare("PRAGMA table_info(guild_settings)").all().map(column => column.name));
 for (const [name, definition] of [
+  ["log_channel_id", "TEXT"],
+  ["welcome_channel_id", "TEXT"],
   ["mod_log_channel_id", "TEXT"],
   ["anti_spam_enabled", "INTEGER NOT NULL DEFAULT 0"],
   ["autorole_id", "TEXT"],
