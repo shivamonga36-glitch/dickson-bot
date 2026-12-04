@@ -18,6 +18,7 @@ test("daily and work rewards enforce cooldowns", () => {
 test("daily and work cooldowns use the supplied clock", () => {
   const start = "2025-01-01T00:00:00.000Z";
   const halfDay = "2025-01-01T12:00:00.000Z";
+  const halfHour = "2025-01-01T00:30:00.000Z";
   const nextDay = "2025-01-02T00:00:01.000Z";
   assert.equal(db.claimDaily("clock-guild", "clock-user", start, 100).claimed, true);
   const dailyWait = db.claimDaily("clock-guild", "clock-user", halfDay, 100);
@@ -26,9 +27,9 @@ test("daily and work cooldowns use the supplied clock", () => {
   assert.equal(db.claimDaily("clock-guild", "clock-user", nextDay, 100).claimed, true);
 
   assert.equal(db.claimWork("clock-guild", "worker", start, 75).claimed, true);
-  const workWait = db.claimWork("clock-guild", "worker", halfDay, 75);
+  const workWait = db.claimWork("clock-guild", "worker", halfHour, 75);
   assert.equal(workWait.claimed, false);
-  assert.equal(workWait.remaining, 0);
+  assert.equal(workWait.remaining, 1800000);
   assert.equal(db.claimWork("clock-guild", "worker", "2025-01-01T01:00:01.000Z", 75).claimed, true);
   assert.throws(() => db.claimDaily("clock-guild", "clock-user", "not-a-date", 100), /Invalid daily reward timestamp/);
 });
