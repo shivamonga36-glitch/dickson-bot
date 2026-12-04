@@ -110,6 +110,7 @@ function startDashboard(client) {
       '<label>Moderation log channel</label><select name="mod_log_channel_id">' + channelOptions(guild.channels.cache,settings.mod_log_channel_id,textTypes) + '</select>' +
       '<label>Join-to-create voice hub</label><select name="voice_hub_channel_id">' + channelOptions(guild.channels.cache,settings.voice_hub_channel_id,voiceTypes) + '</select>' +
       '<label>Verified member role</label><select name="verification_role_id">' + roleOptions(guild,settings.verification_role_id) + '</select>' +
+      '<label>Ticket support staff role</label><select name="ticket_support_role_id">' + roleOptions(guild,settings.ticket_support_role_id) + '</select>' +
       '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label>' +
       '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label><p><button type="submit">Save settings</button></p></form></section>';
     res.send(page(guild.name,'<p><a href="/">← Back to servers</a></p>' + form,req.session.user));
@@ -133,6 +134,9 @@ function startDashboard(client) {
       const roleId=req.body.verification_role_id || null;
       if(roleId){const role=guild.roles.cache.get(roleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid verification role selection.");}
       db.setVerificationRole(guild.id,roleId);
+      const ticketRoleId=req.body.ticket_support_role_id || null;
+      if(ticketRoleId){const role=guild.roles.cache.get(ticketRoleId);if(!role || role.managed || role.position >= guild.members.me.roles.highest.position) throw new Error("Invalid ticket support role selection.");}
+      db.setTicketSupportRole(guild.id,ticketRoleId);
       db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
       db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
       res.redirect("/dashboard/"+encodeURIComponent(guild.id));
