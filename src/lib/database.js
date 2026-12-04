@@ -225,6 +225,7 @@ module.exports = {
     return { claimed: true, reward, balance: member.coins + reward };
   },
   transferCoins(guildId, fromId, toId, amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false, reason: "amount" };
     if (fromId === toId) return { ok: false, reason: "self" };
     ensureMember.run(guildId, fromId); ensureMember.run(guildId, toId);
     const transfer = db.transaction(() => {
@@ -237,6 +238,7 @@ module.exports = {
     return transfer() ? { ok: true } : { ok: false, reason: "funds" };
   },
   buyInventoryItem(guildId, userId, itemKey, cost) {
+    if (!Number.isSafeInteger(cost) || cost < 0 || typeof itemKey !== "string" || !/^[a-z0-9_-]{1,40}$/.test(itemKey)) return false;
     ensureMember.run(guildId, userId);
     const buy = db.transaction(() => {
       const member = getMember.get(guildId, userId);
