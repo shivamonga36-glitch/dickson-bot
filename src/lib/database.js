@@ -38,6 +38,8 @@ db.exec(`
     PRIMARY KEY (guild_id, user_id)
   );
   CREATE INDEX IF NOT EXISTS idx_member_stats_xp ON member_stats(guild_id, xp DESC);
+  CREATE TABLE IF NOT EXISTS tickets (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_at TEXT);
+  CREATE INDEX IF NOT EXISTS idx_tickets_owner_status ON tickets(guild_id, owner_id, status);
 `);
 
 // Keep databases created by earlier bot versions compatible with newer releases.
@@ -63,6 +65,18 @@ module.exports = {
   },
   clearWarnings(guildId, userId) {
     return db.prepare("DELETE FROM warnings WHERE guild_id=? AND user_id=?").run(guildId, userId).changes;
+  },
+  createTicket(guildId, channelId, ownerId) {
+    db.prepare("INSERT INTO tickets (channel_id,guild_id,owner_id) VALUES (?,?,?)").run(channelId, guildId, ownerId);
+  },
+  getOpenTicket(guildId, ownerId) {
+    return db.prepare("SELECT * FROM tickets WHERE guild_id=? AND owner_id=? AND status='open' ORDER BY created_at DESC LIMIT 1").get(guildId, ownerId) || null;
+  },
+  getTicket(channelId) {
+    return db.prepare("SELECT * FROM tickets WHERE channel_id=?").get(channelId) || null;
+  },
+  closeTicket(channelId) {
+    return db.prepare("UPDATE tickets SET status='closed',closed_at=CURRENT_TIMESTAMP WHERE channel_id=? AND status='open'").run(channelId).changes > 0;
   },
   setWelcomeChannel(guildId, channelId) {
     db.prepare("INSERT INTO guild_settings (guild_id,welcome_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel_id=excluded.welcome_channel_id")
