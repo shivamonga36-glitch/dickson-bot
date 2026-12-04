@@ -36,6 +36,7 @@ db.exec(`
     level INTEGER NOT NULL DEFAULT 0,
     coins INTEGER NOT NULL DEFAULT 0,
     last_daily TEXT,
+    last_work TEXT,
     PRIMARY KEY (guild_id, user_id)
   );
   CREATE INDEX IF NOT EXISTS idx_member_stats_xp ON member_stats(guild_id, xp DESC);
@@ -54,6 +55,7 @@ db.exec(`
     PRIMARY KEY (giveaway_id, user_id),
     FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
   );
+  CREATE TABLE IF NOT EXISTS inventory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, item_key TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (guild_id,user_id,item_key));
   CREATE TABLE IF NOT EXISTS custom_replies (
     guild_id TEXT NOT NULL, trigger TEXT NOT NULL, response TEXT NOT NULL,
     created_by TEXT NOT NULL, PRIMARY KEY (guild_id, trigger)
@@ -71,6 +73,8 @@ for (const [name, definition] of [
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
 
+const memberColumns = new Set(db.prepare("PRAGMA table_info(member_stats)").all().map(column => column.name));
+if (!memberColumns.has("last_work")) db.exec("ALTER TABLE member_stats ADD COLUMN last_work TEXT");
 const ensureMember = db.prepare("INSERT OR IGNORE INTO member_stats (guild_id, user_id) VALUES (?, ?)");
 const getMember = db.prepare("SELECT * FROM member_stats WHERE guild_id = ? AND user_id = ?");
 
@@ -164,6 +168,38 @@ module.exports = {
     ensureMember.run(guildId, userId);
     return getMember.get(guildId, userId);
   },
+  claimWork(guildId, userId, now, reward) {
+    ensureMember.run(guildId, userId);
+    const member = getMember.get(guildId, userId);
+    const remaining = member.last_work ? 3600000 - (Date.now() - new Date(member.last_work).getTime()) : 0;
+    if (remaining > 0) return { claimed: false, remaining };
+    db.prepare("UPDATE member_stats SET coins=coins+?,last_work=? WHERE guild_id=? AND user_id=?").run(reward, now, guildId, userId);
+    return { claimed: true, reward, balance: member.coins + reward };
+  },
+  transferCoins(guildId, fromId, toId, amount) {
+    if (fromId === toId) return { ok: false, reason: "self" };
+    ensureMember.run(guildId, fromId); ensureMember.run(guildId, toId);
+    const transfer = db.transaction(() => {
+      const sender = getMember.get(guildId, fromId);
+      if (sender.coins < amount) return false;
+      db.prepare("UPDATE member_stats SET coins=coins-? WHERE guild_id=? AND user_id=?").run(amount, guildId, fromId);
+      db.prepare("UPDATE member_stats SET coins=coins+? WHERE guild_id=? AND user_id=?").run(amount, guildId, toId);
+      return true;
+    });
+    return transfer() ? { ok: true } : { ok: false, reason: "funds" };
+  },
+  buyInventoryItem(guildId, userId, itemKey, cost) {
+    ensureMember.run(guildId, userId);
+    const buy = db.transaction(() => {
+      const member = getMember.get(guildId, userId);
+      if (member.coins < cost) return false;
+      db.prepare("UPDATE member_stats SET coins=coins-? WHERE guild_id=? AND user_id=?").run(cost, guildId, userId);
+      db.prepare("INSERT INTO inventory (guild_id,user_id,item_key,quantity) VALUES (?,?,?,1) ON CONFLICT(guild_id,user_id,item_key) DO UPDATE SET quantity=quantity+1").run(guildId, userId, itemKey);
+      return true;
+    });
+    return buy();
+  },
+  getInventory(guildId, userId) { return db.prepare("SELECT item_key,quantity FROM inventory WHERE guild_id=? AND user_id=? ORDER BY item_key").all(guildId, userId); },
   getLeaderboard(guildId) {
     return db.prepare("SELECT user_id,xp,level,coins FROM member_stats WHERE guild_id=? ORDER BY xp DESC LIMIT 10")
       .all(guildId);
