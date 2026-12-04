@@ -86,6 +86,15 @@ for (const [name, definition] of [
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
 
+// Enforce one open support ticket per member, including concurrent button clicks.
+// Close older duplicates before creating the partial unique index when upgrading existing databases.
+db.exec(`UPDATE tickets SET status='closed', closed_at=COALESCE(closed_at, CURRENT_TIMESTAMP)
+  WHERE status='open' AND rowid NOT IN (
+    SELECT MAX(rowid) FROM tickets WHERE status='open' GROUP BY guild_id, owner_id
+  );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_open_ticket_per_owner
+  ON tickets(guild_id, owner_id) WHERE status='open';`);
+
 const reminderColumns = new Set(db.prepare("PRAGMA table_info(reminders)").all().map(column => column.name));
 if (!reminderColumns.has("attempts")) db.exec("ALTER TABLE reminders ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0");
 
