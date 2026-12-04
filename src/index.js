@@ -15,6 +15,7 @@ const customReplyCommands = require("./commands/custom-replies");
 const economyCommands = require("./commands/economy");
 const giveawayModule = require("./commands/giveaways");
 const db = require("./lib/database");
+const { startDashboard } = require("./dashboard");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates] });
 client.commands = new Collection();
@@ -24,10 +25,12 @@ const spamHistory = new Map();
 const spamTimeouts = new Map();
 let schedulerTimer = null;
 let schedulerRunning = false;
+let dashboardServer = null;
 
 client.once(Events.ClientReady, readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
+  if (process.env.DASHBOARD_ENABLED === "true") dashboardServer = startDashboard(client);
   schedulerTimer = setInterval(async () => {
     if (schedulerRunning) return;
     schedulerRunning = true;
@@ -193,6 +196,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
 function shutdown() {
   if (schedulerTimer) clearInterval(schedulerTimer);
+  if (dashboardServer) dashboardServer.close();
   try { db.close(); } finally { client.destroy(); process.exit(0); }
 }
 process.on("SIGINT", shutdown);
