@@ -112,7 +112,8 @@ function startDashboard(client) {
       '<label>Verified member role</label><select name="verification_role_id">' + roleOptions(guild,settings.verification_role_id) + '</select>' +
       '<label>Ticket support staff role</label><select name="ticket_support_role_id">' + roleOptions(guild,settings.ticket_support_role_id) + '</select>' +
       '<label><input type="checkbox" name="anti_spam_enabled"' + (settings.anti_spam_enabled?" checked":"") + '>Enable burst anti-spam protection</label>' +
-      '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label><p><button type="submit">Save settings</button></p></form></section>';
+      '<label><input type="checkbox" name="anti_raid_enabled"' + (settings.anti_raid_enabled?" checked":"") + '>Enable join-burst raid alerts</label>' +
+      '<label><input type="checkbox" name="anti_nuke_enabled"' + (settings.anti_nuke_enabled?" checked":"") + '>Enable destructive-action audit alerts</label><p><button type="submit">Save settings</button></p></form></section>';
     res.send(page(guild.name,'<p><a href="/">← Back to servers</a></p>' + form,req.session.user));
   });
   app.post("/dashboard/:guildId/settings",async(req,res)=>{
@@ -139,6 +140,7 @@ function startDashboard(client) {
       db.setTicketSupportRole(guild.id,ticketRoleId);
       db.setAntiSpam(guild.id,req.body.anti_spam_enabled==="on");
       db.setAntiRaid(guild.id,req.body.anti_raid_enabled==="on");
+      db.setAntiNuke(guild.id,req.body.anti_nuke_enabled==="on");
       res.redirect("/dashboard/"+encodeURIComponent(guild.id));
     } catch(error) { res.status(400).send(escapeHtml(error.message)); }
   });
