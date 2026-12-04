@@ -24,8 +24,8 @@ test("security monitor counts events inside a rolling window and isolates actors
   const SecurityMonitor = require("../src/lib/security-monitor");
   const monitor = new SecurityMonitor({ windowMs: 10000, accountAgeMs: 7 * 86400000 });
   assert.deepEqual(monitor.recordJoin("g1", 89000, 0), { count: 1, newAccounts: 1 });
-  assert.deepEqual(monitor.recordJoin("g1", 95000, 0), { count: 1, newAccounts: 1 });
-  assert.deepEqual(monitor.recordJoin("g1", 100000, 0), { count: 2, newAccounts: 2 });
+  assert.deepEqual(monitor.recordJoin("g1", 100000, 0), { count: 1, newAccounts: 1 });
+  assert.deepEqual(monitor.recordJoin("g1", 105000, 0), { count: 2, newAccounts: 2 });
   assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 100000), { count: 1 });
   assert.deepEqual(monitor.recordSensitiveAction("g1", "admin", 101000), { count: 2 });
   assert.deepEqual(monitor.recordSensitiveAction("g1", "other", 101000), { count: 1 });
