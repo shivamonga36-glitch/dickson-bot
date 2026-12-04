@@ -13,6 +13,7 @@ const commands = [
   ...require("./commands/economy"),
   ...require("./commands/voice"),
   ...require("./commands/automod"),
+  ...require("./commands/ai"),
   ...require("./commands/giveaways").commands
 ].map(command => command.data.toJSON());
 
