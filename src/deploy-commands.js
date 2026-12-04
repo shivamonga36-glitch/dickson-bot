@@ -1,0 +1,20 @@
+const { REST, Routes } = require("discord.js");
+const config = require("./config");
+const commands = [
+  ...require("./commands/utility"),
+  ...require("./commands/moderation")
+].map(command => command.data.toJSON());
+
+async function main() {
+  const rest = new REST({ version: "10" }).setToken(config.token());
+  const route = config.guildId
+    ? Routes.applicationGuildCommands(config.clientId(), config.guildId)
+    : Routes.applicationCommands(config.clientId());
+  await rest.put(route, { body: commands });
+  console.log(`Registered ${commands.length} slash commands.`);
+}
+
+main().catch(error => {
+  console.error("Command registration failed:", error);
+  process.exit(1);
+});
