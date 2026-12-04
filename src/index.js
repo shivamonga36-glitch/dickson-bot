@@ -72,7 +72,28 @@ client.on(Events.GuildMemberRemove, async member => {
   } catch (error) { console.error("Goodbye automation failed:", error); }
 });
 
-client.on(Events.VoiceStateUpdate, async (oldState, newState) => {\n  try {\n    const guild = newState.guild;\n    const settings = db.getSettings(guild.id);\n    if (newState.channelId && settings?.voice_hub_channel_id && newState.channelId === settings.voice_hub_channel_id && oldState.channelId !== newState.channelId) {\n      const hub = newState.channel;\n      const safeName = newState.member.user.username.replace(/[^a-zA-Z0-9 -]/g, "").trim().slice(0, 70) || "Member";\n      const room = await guild.channels.create({ name: safeName + "\\u2019s room", type: ChannelType.GuildVoice, parent: hub.parentId || undefined, bitrate: Math.min(hub.bitrate || 64000, guild.maximumBitrate), userLimit: 0, reason: "Join-to-create room for " + newState.member.user.tag });\n      try { db.addTemporaryVoiceRoom(guild.id, room.id, newState.id); await newState.member.voice.setChannel(room, "Join-to-create voice room"); }\n      catch (error) { await room.delete("Unable to finish voice room setup").catch(() => {}); throw error; }\n    }\n    if (oldState.channelId) {\n      const temporary = db.getTemporaryVoiceRoom(oldState.channelId);\n      if (temporary && oldState.channel && oldState.channel.members.size === 0) {\n        db.removeTemporaryVoiceRoom(oldState.channelId);\n        await oldState.channel.delete("Temporary voice room is empty").catch(() => {});\n      }\n    }\n  } catch (error) { console.error("Join-to-create voice handler failed:", error); }\n});\n\nclient.on(Events.MessageCreate, async message => {
+client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
+  try {
+    const guild = newState.guild;
+    const settings = db.getSettings(guild.id);
+    if (newState.channelId && settings?.voice_hub_channel_id && newState.channelId === settings.voice_hub_channel_id && oldState.channelId !== newState.channelId) {
+      const hub = newState.channel;
+      const safeName = newState.member.user.username.replace(/[^a-zA-Z0-9 -]/g, "").trim().slice(0, 70) || "Member";
+      const room = await guild.channels.create({ name: safeName + " room", type: ChannelType.GuildVoice, parent: hub.parentId || undefined, bitrate: Math.min(hub.bitrate || 64000, guild.maximumBitrate), userLimit: 0, reason: "Join-to-create room for " + newState.member.user.tag });
+      try { db.addTemporaryVoiceRoom(guild.id, room.id, newState.id); await newState.member.voice.setChannel(room, "Join-to-create voice room"); }
+      catch (error) { await room.delete("Unable to finish voice room setup").catch(() => {}); throw error; }
+    }
+    if (oldState.channelId) {
+      const temporary = db.getTemporaryVoiceRoom(oldState.channelId);
+      if (temporary && oldState.channel && oldState.channel.members.size === 0) {
+        db.removeTemporaryVoiceRoom(oldState.channelId);
+        await oldState.channel.delete("Temporary voice room is empty").catch(() => {});
+      }
+    }
+  } catch (error) { console.error("Join-to-create voice handler failed:", error); }
+});
+
+client.on(Events.MessageCreate, async message => {
   if (!message.guild || message.author.bot) return;
   const key = message.guild.id + ":" + message.author.id;
   const now = Date.now();
