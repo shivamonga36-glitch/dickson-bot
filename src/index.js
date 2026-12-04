@@ -27,10 +27,19 @@ let schedulerTimer = null;
 let schedulerRunning = false;
 let dashboardServer = null;
 
-client.once(Events.ClientReady, readyClient => {
+client.once(Events.ClientReady, async readyClient => {
   console.log("Logged in as " + readyClient.user.tag);
   console.log("Loaded " + client.commands.size + " slash commands");
   if (process.env.DASHBOARD_ENABLED === "true") dashboardServer = startDashboard(client);
+  for (const guild of readyClient.guilds.cache.values()) {
+    for (const channelId of db.listTemporaryVoiceRooms(guild.id)) {
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel || channel.members.size === 0) {
+        db.removeTemporaryVoiceRoom(channelId);
+        if (channel) await channel.delete("Cleaning up an empty temporary voice room").catch(() => {});
+      }
+    }
+  }
   schedulerTimer = setInterval(async () => {
     if (schedulerRunning) return;
     schedulerRunning = true;
@@ -81,7 +90,7 @@ client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
   try {
     const guild = newState.guild;
     const settings = db.getSettings(guild.id);
-    if (newState.channelId && settings?.voice_hub_channel_id && newState.channelId === settings.voice_hub_channel_id && oldState.channelId !== newState.channelId) {
+    if (newState.member && !newState.member.user.bot && newState.channelId && settings?.voice_hub_channel_id && newState.channelId === settings.voice_hub_channel_id && oldState.channelId !== newState.channelId) {
       const hub = newState.channel;
       const safeName = newState.member.user.username.replace(/[^a-zA-Z0-9 -]/g, "").trim().slice(0, 70) || "Member";
       const room = await guild.channels.create({ name: safeName + " room", type: ChannelType.GuildVoice, parent: hub.parentId || undefined, bitrate: Math.min(hub.bitrate || 64000, guild.maximumBitrate), userLimit: 0, reason: "Join-to-create room for " + newState.member.user.tag });
