@@ -15,7 +15,7 @@ A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features
 
 ### Community and economy
 - XP earned from server messages with a per-member cooldown
-- `/level` and `/leaderboard`
+- `/level`, `/leaderboard`, and `/coinleaderboard`
 - `/daily`, `/work`, `/balance`, and `/pay` for a coin wallet and transfers
 - `/shop`, `/buy`, and `/inventory` for collectible items
 
