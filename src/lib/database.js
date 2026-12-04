@@ -126,7 +126,10 @@ module.exports = {
   },
   leaveGiveaway(id, userId) { return db.prepare("DELETE FROM giveaway_entries WHERE giveaway_id=? AND user_id=?").run(id, userId).changes > 0; },
   getGiveawayEntries(id) { return db.prepare("SELECT user_id FROM giveaway_entries WHERE giveaway_id=?").all(id).map(row => row.user_id); },
-  finishGiveaway(id) { return db.prepare("UPDATE giveaways SET status='ended' WHERE id=? AND status='active'").run(id).changes > 0; },
+  claimGiveawayFinish(id) { return db.prepare("UPDATE giveaways SET status='finishing' WHERE id=? AND status='active'").run(id).changes > 0; },
+  restoreGiveaway(id) { db.prepare("UPDATE giveaways SET status='active' WHERE id=? AND status='finishing'").run(id); },
+  finishGiveaway(id) { return db.prepare("UPDATE giveaways SET status='ended' WHERE id=? AND status='finishing'").run(id).changes > 0; },
+  recoverFinishingGiveaways() { return db.prepare("UPDATE giveaways SET status='active' WHERE status='finishing'").run().changes; },
   addCustomReply(guildId, trigger, response, userId) {
     db.prepare("INSERT INTO custom_replies (guild_id,trigger,response,created_by) VALUES (?,?,?,?) ON CONFLICT(guild_id,trigger) DO UPDATE SET response=excluded.response,created_by=excluded.created_by")
       .run(guildId, trigger.toLowerCase(), response, userId);
