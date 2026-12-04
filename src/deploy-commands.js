@@ -10,6 +10,7 @@ const commands = [
   ...require("./commands/tickets"),
   ...require("./commands/reminders"),
   ...require("./commands/custom-replies"),
+  ...require("./commands/economy"),
   ...require("./commands/giveaways").commands
 ].map(command => command.data.toJSON());
 
