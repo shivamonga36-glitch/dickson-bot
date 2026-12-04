@@ -31,7 +31,8 @@ db.exec(`
     autorole_id TEXT,
     mod_log_channel_id TEXT,
     anti_spam_enabled INTEGER NOT NULL DEFAULT 0,
-    anti_raid_enabled INTEGER NOT NULL DEFAULT 0
+    anti_raid_enabled INTEGER NOT NULL DEFAULT 0,
+    anti_nuke_enabled INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS member_stats (
     guild_id TEXT NOT NULL,
@@ -79,7 +80,8 @@ for (const [name, definition] of [
   ["voice_hub_channel_id", "TEXT"],
   ["anti_raid_enabled", "INTEGER NOT NULL DEFAULT 0"],
   ["verification_role_id", "TEXT"],
-  ["ticket_support_role_id", "TEXT"]
+  ["ticket_support_role_id", "TEXT"],
+  ["anti_nuke_enabled", "INTEGER NOT NULL DEFAULT 0"]
 ]) {
   if (!settingColumns.has(name)) db.exec(`ALTER TABLE guild_settings ADD COLUMN ${name} ${definition}`);
 }
@@ -171,6 +173,9 @@ module.exports = {
   setModLogChannel(guildId, channelId) {
     db.prepare("INSERT INTO guild_settings (guild_id,mod_log_channel_id) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET mod_log_channel_id=excluded.mod_log_channel_id")
       .run(guildId, channelId);
+  },
+  setAntiNuke(guildId, enabled) {
+    db.prepare("INSERT INTO guild_settings (guild_id,anti_nuke_enabled) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET anti_nuke_enabled=excluded.anti_nuke_enabled").run(guildId, enabled ? 1 : 0);
   },
   setAntiRaid(guildId, enabled) {
     db.prepare("INSERT INTO guild_settings (guild_id,anti_raid_enabled) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET anti_raid_enabled=excluded.anti_raid_enabled").run(guildId, enabled ? 1 : 0);
