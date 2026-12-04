@@ -1,0 +1,46 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), "dickson-bot-test-"));
+process.env.DATABASE_PATH = path.join(directory, "test.sqlite");
+const db = require("../src/lib/database");
+test("daily and work rewards enforce cooldowns", () => {
+  const now = new Date().toISOString();
+  const daily = db.claimDaily("g1", "u1", now, 100);
+  assert.equal(daily.claimed, true);
+  assert.equal(db.claimDaily("g1", "u1", now, 100).claimed, false);
+  const work = db.claimWork("g1", "u1", now, 75);
+  assert.equal(work.claimed, true);
+  assert.equal(db.claimWork("g1", "u1", now, 75).claimed, false);
+});
+test("coin transfers are atomic and reject insufficient funds", () => {
+  assert.deepEqual(db.transferCoins("g1", "u1", "u2", 30), { ok: true });
+  assert.equal(db.getMemberStats("g1", "u1").coins, 145);
+  assert.equal(db.getMemberStats("g1", "u2").coins, 30);
+  assert.deepEqual(db.transferCoins("g1", "u2", "u1", 999), { ok: false, reason: "funds" });
+  assert.deepEqual(db.transferCoins("g1", "u1", "u1", 1), { ok: false, reason: "self" });
+});
+test("inventory purchases deduct coins and increment quantity", () => {
+  assert.equal(db.buyInventoryItem("g1", "u1", "bronze_badge", 50), true);
+  assert.equal(db.buyInventoryItem("g1", "u1", "bronze_badge", 50), true);
+  assert.deepEqual(db.getInventory("g1", "u1"), [{ item_key: "bronze_badge", quantity: 2 }]);
+  assert.equal(db.buyInventoryItem("g1", "u1", "gold_badge", 999999), false);
+});
+test("giveaway entries are unique and completion is one-way", () => {
+  const id = db.createGiveaway("g1", "c1", "Test prize", "host", 1, Date.now()+10000);
+  assert.equal(db.enterGiveaway(id, "u1"), true);
+  assert.equal(db.enterGiveaway(id, "u1"), false);
+  assert.deepEqual(db.getGiveawayEntries(id), ["u1"]);
+  assert.equal(db.finishGiveaway(id), true);
+  assert.equal(db.finishGiveaway(id), false);
+});
+test("custom replies are scoped to a server", () => {
+  db.addCustomReply("g1", "rules", "Be kind", "admin");
+  assert.equal(db.getCustomReply("g1", "RULES"), "Be kind");
+  assert.equal(db.getCustomReply("g2", "rules"), null);
+  assert.equal(db.removeCustomReply("g1", "rules"), true);
+  assert.equal(db.getCustomReply("g1", "rules"), null);
+});
+test.after(() => { db.close(); fs.rmSync(directory, { recursive: true, force: true }); });
