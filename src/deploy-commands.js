@@ -14,6 +14,7 @@ const commands = [
   ...require("./commands/voice"),
   ...require("./commands/automod"),
   ...require("./commands/ai"),
+  ...require("./commands/verification"),
   ...require("./commands/giveaways").commands
 ].map(command => command.data.toJSON());
 
