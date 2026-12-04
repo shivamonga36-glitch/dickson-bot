@@ -11,6 +11,7 @@ const commands = [
   ...require("./commands/reminders"),
   ...require("./commands/custom-replies"),
   ...require("./commands/economy"),
+  ...require("./commands/voice"),
   ...require("./commands/giveaways").commands
 ].map(command => command.data.toJSON());
 
