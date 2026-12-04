@@ -1,5 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), "dickson-command-test-"));
+process.env.DATABASE_PATH = path.join(directory, "commands.sqlite");
 const modules = [
   require("../src/commands/utility"), require("../src/commands/moderation"),
   require("../src/commands/community"), require("../src/commands/welcome"),
@@ -42,4 +47,9 @@ test("security monitor bounds retained guild and actor state", () => {
   }
   assert.ok(monitor.joins.size <= 2);
   assert.ok(monitor.actions.size <= 2);
+});
+
+test.after(() => {
+  require("../src/lib/database").close();
+  fs.rmSync(directory, { recursive: true, force: true });
 });
