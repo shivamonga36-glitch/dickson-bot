@@ -1,37 +1,48 @@
 # Dickson Bot
 
-A modular, all-in-one Discord bot. This repository is being built in stages; only features listed as implemented below should be considered available.
+A modular, all-in-one Discord bot built with Discord.js v14 and SQLite. Features are added in stages; this README distinguishes the current foundation from planned work.
 
-## Current foundation
-- Discord.js v14 slash-command bot
-- SQLite persistence for warnings and basic guild settings
-- Moderation: warn, warnings, timeout, kick, ban, purge
-- Utility: ping, server info, user info, poll
-- Permission checks, safe error handling, environment-based secrets
+## Implemented
+
+### Moderation
+- `/warn` and `/warnings` with persistent SQLite records
+- `/timeout`, `/kick`, and `/ban`
+- `/purge` for recent messages
+
+### Community and economy
+- XP earned from server messages with a per-member cooldown
+- `/level` and `/leaderboard`
+- `/daily` and `/balance` for a basic coin wallet
+
+### Server tools
+- `/setwelcome` for join messages
+- `/setautorole` for new-member roles
+- `/announce`, `/slowmode`, `/lock`, and `/unlock`
+
+### Utilities
+- `/ping`, `/serverinfo`, `/userinfo`, and `/poll`
 
 ## Requirements
 - Node.js 20.11.0 or newer
 - A Discord application and bot token
-- Message Content intent is not required for the current slash-command foundation
+- SQLite-compatible persistent storage
 
 ## Local setup
 1. Copy `.env.example` to `.env`.
-2. Fill in `DISCORD_TOKEN`, `CLIENT_ID`, and optionally `GUILD_ID`.
+2. Set `DISCORD_TOKEN` and `CLIENT_ID`. Optionally set `GUILD_ID` for fast test-server command registration.
 3. Run `npm install`.
-4. Run `npm run deploy:commands` to register slash commands.
+4. Run `npm run deploy:commands`.
 5. Run `npm start`.
 
-Never commit your real `.env` file or share your bot token.
+Never commit `.env` or share your bot token. Store secrets only in your hosting provider's environment-variable settings.
 
-## Environment
-- `DISCORD_TOKEN`: bot token (secret)
-- `CLIENT_ID`: Discord application ID
-- `GUILD_ID`: optional test server ID; when set, commands register to that server for faster development
-- `DATABASE_PATH`: optional SQLite file path (defaults to `./data/dickson.sqlite`)
-- `LOG_LEVEL`: optional logging level
+## Discord permissions and intents
+Invite the bot with the permissions needed for the features you enable: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Roles, and Manage Channels. Give it only the permissions it needs.
 
-## Hosting
-Use a persistent Node.js worker on a host that supports long-running processes and persistent storage. The database must live on persistent storage. Set secrets as environment variables in the hosting dashboard, never in source code.
+Enable the **Server Members Intent** in the Discord Developer Portal for autoroles and welcome events. Message Content intent is not currently required; XP counts message events without reading message text.
 
-## Roadmap
-Planned modules include welcome/goodbye, autoroles, tickets, leveling, economy, giveaways, automod, anti-raid safeguards, logging, reminders, custom commands, voice utilities, and an optional AI integration. These are not implemented yet.
+## Hosting notes
+Use a persistent Node.js worker for a continuously online bot. SQLite data must be stored on a persistent disk. Configure `DISCORD_TOKEN`, `CLIENT_ID`, and optional `GUILD_ID` as environment variables. Do not place secrets in source code. A continuously running worker may require a paid hosting plan; do not deploy paid resources without reviewing the cost first.
+
+## Planned
+Tickets, giveaways, advanced automod and anti-raid safeguards, moderation logs, custom commands, voice tools, music, games, a web dashboard, and optional AI features are not implemented yet.
