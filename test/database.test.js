@@ -95,9 +95,11 @@ test("giveaway winners are persisted and cannot be selected twice", () => {
 test("interrupted giveaway finalization can be recovered and retried", () => {
   const id = db.createGiveaway("g1", "c1", "Recovery prize", "host", 1, Date.now()+10000);
   assert.equal(db.claimGiveawayFinish(id), true);
+  assert.deepEqual(db.saveGiveawayWinners(id, ["recovery-winner"]), ["recovery-winner"]);
   assert.equal(db.recoverFinishingGiveaways(), 1);
   assert.equal(db.getGiveaway(id).status, "active");
   assert.equal(db.claimGiveawayFinish(id), true);
+  assert.deepEqual(db.getGiveawayWinners(id), ["recovery-winner"]);
   db.restoreGiveaway(id);
   assert.equal(db.getGiveaway(id).status, "active");
 });
