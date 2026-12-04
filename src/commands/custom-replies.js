@@ -20,7 +20,7 @@ module.exports = [
   { data: new SlashCommandBuilder().setName("custom-list").setDescription("List this server custom replies.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
     async execute(i) {
       const list = db.listCustomReplies(i.guildId);
-      const visible = list.slice(0, 60);
+      const visible = list.slice(0, 50);
       const body = visible.map(trigger => "- " + trigger).join("\n");
       const suffix = list.length > visible.length ? "\n…and " + (list.length - visible.length) + " more." : "";
       await i.reply({ content: list.length ? "**Custom replies**\n" + body + suffix : "No custom replies created.", ephemeral: true });
