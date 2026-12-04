@@ -34,6 +34,30 @@ test("daily and work cooldowns use the supplied clock", () => {
   assert.throws(() => db.claimDaily("clock-guild", "clock-user", "not-a-date", 100), /Invalid daily reward timestamp/);
 });
 
+test("dashboard settings are saved together", () => {
+  db.setDashboardSettings("dashboard-guild", {
+    welcomeChannelId: "welcome-channel",
+    goodbyeChannelId: "goodbye-channel",
+    modLogChannelId: "log-channel",
+    voiceHubChannelId: "voice-channel",
+    verificationRoleId: "verified-role",
+    ticketRoleId: "support-role",
+    antiSpam: true,
+    antiRaid: false,
+    antiNuke: true
+  });
+  const settings = db.getSettings("dashboard-guild");
+  assert.equal(settings.welcome_channel_id, "welcome-channel");
+  assert.equal(settings.goodbye_channel_id, "goodbye-channel");
+  assert.equal(settings.mod_log_channel_id, "log-channel");
+  assert.equal(settings.voice_hub_channel_id, "voice-channel");
+  assert.equal(settings.verification_role_id, "verified-role");
+  assert.equal(settings.ticket_support_role_id, "support-role");
+  assert.equal(settings.anti_spam_enabled, 1);
+  assert.equal(settings.anti_raid_enabled, 0);
+  assert.equal(settings.anti_nuke_enabled, 1);
+});
+
 test("coin transfers are atomic and reject insufficient funds", () => {
   assert.deepEqual(db.transferCoins("g1", "u1", "u2", 30), { ok: true });
   assert.equal(db.getMemberStats("g1", "u1").coins, 145);
